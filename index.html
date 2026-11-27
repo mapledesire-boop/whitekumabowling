@@ -764,7 +764,7 @@
     </div>
 
     <!-- 後台管理入口（僅總管理員） -->
-    <div class="box" id="adminHubBox" data-perm="admin" style="margin-top: 18px; border-color: #0F172A; background: #F1F5F9;">
+    <div class="box" id="adminHubBox" data-perm="anyadmin" style="margin-top: 18px; border-color: #0F172A; background: #F1F5F9;">
         <div class="section-header" style="margin-bottom: 8px;">
             <h3 style="color: #0F172A;">⚙️ 後台管理</h3>
         </div>
@@ -1191,6 +1191,13 @@
                     <input type="time" id="newEventMealTime" value="18:00">
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
+                    <label>⏳ 報名截止（自動抽籤時間，可留空）</label>
+                    <input type="datetime-local" id="newEventDrawDeadline">
+                    <p style="font-size:0.72rem;color:#9CA3AF;margin:6px 0 0 0;line-height:1.5;">
+                        填了就代表「到這個時間截止報名並自動抽籤」。留空則照舊：新開放就馬上抽。
+                    </p>
+                </div>
+                <div class="input-group" style="margin-bottom:10px;">
                     <label>👥 對戰隊伍人數</label>
                     <div class="evt-chips" id="newEventTeamSizes">
                         <span class="evt-chip" data-size="2" onclick="pickNewEventTeamSize(this)">2 人一組</span>
@@ -1269,6 +1276,7 @@
 
 
         </div>
+    </div>
     </div>
 
     <!-- 成員權限管理（僅總管理員） -->
@@ -1917,17 +1925,26 @@
                 const ok = p === 'admin' ? authState.isAdmin : can(p);
                 el.classList.toggle('perm-hidden', !ok);
             });
-            // 後台總覽：若沒有任何後台權限，整個入口隱藏
+            // 後台總覽：有任何後台相關權限就顯示入口
             const hub = document.getElementById('adminHubBox');
-            if (hub) hub.classList.toggle('perm-hidden', !authState.isAdmin);
+            if (hub) hub.classList.toggle('perm-hidden', !hasAnyAdminPerm());
             renderMyAdminBox();
             applyAdminHubItems();
             renderDrawModeUI();
         }
 
+        /* 成員是否擁有任何後台相關權限 */
+        function hasAnyAdminPerm() {
+            if (!authState.user) return false;
+            if (authState.isAdmin) return true;
+            return ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'preset', 'trainer']
+                .some(k => can(k));
+        }
+
         /* 後台總覽卡片：逐項依權限過濾 */
         const MY_ADMIN_ITEMS = [
             { perm: 'activity', icon: '📅', label: '活動建立', color: '#0369A1', bg: '#E0F2FE', fn: 'openEventAdminModal' },
+            { perm: 'draw', icon: '🎲', label: '抽籤配對', color: '#C2410C', bg: '#FFF7ED', fn: 'openEventAdminModal' },
             { perm: 'nickname', icon: '🏷️', label: '暱稱對應', color: '#BE185D', bg: '#FDF2F8', fn: 'openNicknameMapModal' },
             { perm: 'rookie', icon: '🔰', label: '新手保護期', color: '#047857', bg: '#ECFDF5', fn: 'openRookieProtectionModal' },
             { perm: 'vehicle', icon: '🚗', label: '車輛管理', color: '#2A75BB', bg: '#EEF6FF', fn: 'openVehicleManagementModal' },
@@ -1951,10 +1968,19 @@
         }
 
         function applyAdminHubItems() {
-            // 後台總覽只給總管理員，卡片全部顯示
-            ['itemEvents', 'itemNickname', 'itemRookie', 'itemVehicle', 'itemPool'].forEach(id => {
+            // 後台總覽卡片逐項依權限顯示；總管理員全看得到
+            const map = {
+                itemEvents: ['activity', 'draw'],
+                itemNickname: ['nickname'],
+                itemRookie: ['rookie'],
+                itemVehicle: ['vehicle'],
+                itemPool: ['pool']
+            };
+            Object.keys(map).forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.classList.toggle('perm-hidden', !authState.isAdmin);
+                if (!el) return;
+                const ok = authState.isAdmin || map[id].some(k => can(k));
+                el.classList.toggle('perm-hidden', !ok);
             });
         }
 
@@ -2067,6 +2093,7 @@
             const t = document.getElementById('newEventTime');
             const rest = document.getElementById('newEventRestaurant');
             const meal = document.getElementById('newEventMealTime');
+            const dl = document.getElementById('newEventDrawDeadline');
             if (!d || !d.value) { showToast('請先選擇活動日期'); return; }
             const key = `${d.value}T${t && t.value ? t.value : '13:00'}`;
             if ((eventState.open || {})[key]) { showToast('這個日期時間已經開放過了'); return; }
@@ -2074,7 +2101,8 @@
             const sizeEl = document.querySelector('#newEventTeamSizes .evt-chip.on');
             const teamSize = sizeEl ? Number(sizeEl.getAttribute('data-size')) || 2 : 2;
             try {
-                await set(ref(db, `openEvents/${key}`), {
+                const deadlineMs = dl && dl.value ? new Date(dl.value).getTime() : 0;
+                const payload = {
                     eventDate: key,
                     restaurant: (rest && rest.value ? rest.value.trim() : ''),
                     mealTime: (meal && meal.value ? meal.value : ''),
@@ -2082,12 +2110,17 @@
                     teamSize: teamSize,
                     openedAt: Date.now(),
                     openedBy: (myNickname() || (authState.user && authState.user.displayName) || 'admin')
-                });
-                showToast(`已建立並開放 ${fmtEventKey(key)}`);
+                };
+                if (deadlineMs > 0) payload.drawDeadline = deadlineMs;
+                await set(ref(db, `openEvents/${key}`), payload);
+                showToast(deadlineMs > 0
+                    ? `已建立 ${fmtEventKey(key)}，將於 ${fmtDeadline(deadlineMs)} 自動抽籤`
+                    : `已建立並開放 ${fmtEventKey(key)}`);
                 newEventMembers = new Set();
                 renderNewEventMembers();
                 d.value = '';
                 if (rest) rest.value = '';
+                if (dl) dl.value = '';
             } catch (e) {
                 console.error('建立活動失敗:', e);
                 showToast('建立失敗：' + (e && e.code ? e.code : '未知錯誤'));
@@ -2149,18 +2182,29 @@
             renderDrawModeUI();
         });
 
-        /* 自動模式：新開放的活動若還沒有配對結果，就自動抽一次 */
+        function fmtDeadline(ms) {
+            if (!ms) return '';
+            const d = new Date(ms);
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+        }
+
+        /* 自動模式：有截止日 → 到截止才抽；沒截止日 → 新開放就抽 */
         async function maybeAutoDraw(prevOpen) {
             if (settingsState.drawMode !== 'auto') return;
-            if (!authState.isAdmin) return;
+            if (!hasAnyAdminPerm()) return;
             const now = eventState.open || {};
-            const fresh = Object.keys(now).filter(k => !prevOpen[k]);
-            if (!fresh.length) return;
-            for (const key of fresh) {
+            const nowMs = Date.now();
+            const pending = Object.keys(now).filter(key => {
                 const ev = now[key] || {};
                 const already = (state.historyRounds || []).some(r => r.eventDate === key);
-                if (already) continue;
-                // 基本隊員 + 已報名者，與手動抽籤一致
+                if (already) return false;
+                const dl = Number(ev.drawDeadline || 0);
+                if (dl > 0) return nowMs >= dl;          // 有截止日：時間到了才抽
+                return !prevOpen[key];                    // 沒截止日：新開放才抽
+            });
+            for (const key of pending) {
+                const ev = now[key] || {};
                 const players = playersForEvent(key);
                 if (players.length < 2) continue;
                 try {
@@ -2169,6 +2213,17 @@
                     console.warn('自動抽籤失敗:', e && e.code ? e.code : e);
                 }
             }
+        }
+
+        /* 定期檢查到期活動（截止日排程） */
+        let deadlineTimer = null;
+        function startDeadlineWatcher() {
+            if (deadlineTimer) clearInterval(deadlineTimer);
+            deadlineTimer = setInterval(() => {
+                if (settingsState.drawMode !== 'auto') return;
+                if (!hasAnyAdminPerm()) return;
+                maybeAutoDraw(eventState.open || {});
+            }, 30000);
         }
 
         async function autoDrawForEvent(key, ev, players) {
@@ -2241,6 +2296,7 @@
                         <span class="signup-count">${regs.length} 人</span>
                     </div>
                     <div style="font-size:0.8rem;color:#6B7280;margin-top:6px;">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
+                    ${ev.drawDeadline ? `<div style="font-size:0.76rem;color:#C2410C;margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : ''}</div>` : ''}
                     <div style="font-size:0.78rem;color:#374151;margin-top:6px;line-height:1.6;">${names}</div>
                     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
                         <button class="signup-btn signup-btn-admin" style="padding:5px 12px;font-size:0.78rem;" onclick="loadEventRoster('${escapeJsStr(ev.key)}')">帶入抽籤</button>
@@ -2398,7 +2454,8 @@
         };
 
         window.openAdminHub = function() {
-            if (!authState.isAdmin) { showToast('只有總管理員可以進入後台管理'); return; }
+            if (!authState.user) { showToast('請先用 Google 帳號登入'); return; }
+            if (!hasAnyAdminPerm()) { showToast('你沒有任何後台管理權限'); return; }
             renderMemberAdminList();
             document.getElementById('adminHubModal').style.display = 'flex';
         };
@@ -6175,6 +6232,7 @@
         initNameTags();
         initReviewAuthorTags();
         renderSignup();
+        startDeadlineWatcher();
     </script>
 </body>
 </html>
