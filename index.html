@@ -298,6 +298,24 @@
         .sg-actions .signup-btn { width: 100%; text-align: center; justify-content: center; min-height: 46px; font-size: 0.92rem; }
         .sg-actions .signup-empty { text-align: center; padding: 12px; background: var(--danger-bg); border-radius: 10px; }
 
+        /* 我的報名狀態：一眼就知道自己報了沒 */
+        .sg-me {
+            font-size: 0.9rem; font-weight: 900; line-height: 1.5;
+            padding: 10px 14px; border-radius: 12px; margin-bottom: 12px;
+        }
+        .sg-me-in {
+            background: var(--ok-bg); border: 2px solid var(--ok-border); color: var(--ok-text);
+        }
+        .sg-me-out {
+            background: var(--surface-2); border: 2px solid var(--border-line); color: var(--text-mid);
+        }
+        .sg-me-sub { font-size: 0.78rem; font-weight: 800; opacity: 0.8; }
+        .sg-locked {
+            text-align: center; padding: 12px; border-radius: 10px;
+            background: var(--danger-bg); border: 1.5px solid var(--danger-border);
+            color: var(--danger-text); font-weight: 800; font-size: 0.86rem; line-height: 1.6;
+        }
+
         /* ===== 邀請分享（LINE / 複製） ===== */
         .sg-share {
             display: flex; gap: 8px; margin-top: 10px;
@@ -1070,6 +1088,17 @@
 
     <!-- 報名區 -->
 
+    <!-- 報名區（首屏第一塊） -->
+    <div class="box" id="signupBox" style="display:none;">
+        <div class="section-header">
+            <h3>🙋 報名這次活動</h3>
+            <span class="signup-count" id="signupCountLabel"></span>
+        </div>
+        <div id="signupContent">
+            <div class="empty-text">載入報名資料中...</div>
+        </div>
+    </div>
+
     <!-- 預訂對戰圖鑑 -->
     <div class="box" id="upcomingHistoryBox">
         <div class="section-header" style="align-items: flex-start;">
@@ -1086,16 +1115,6 @@
         </div>
     </div>
 
-    <!-- 報名區（原預組隊伍庫位置） -->
-    <div class="box" id="signupBox" style="display:none;">
-        <div class="section-header">
-            <h3>🙋 報名這次活動</h3>
-            <span class="signup-count" id="signupCountLabel"></span>
-        </div>
-        <div id="signupContent">
-            <div class="empty-text">載入報名資料中...</div>
-        </div>
-    </div>
 
 
 
@@ -2538,7 +2557,14 @@
             const sel = document.getElementById('signupEventSelect');
             if (sel && sel.value) return sel.value;
             const list = openEventsList();
-            return list.length ? list[0].key : null;
+            if (!list.length) return null;
+            /* 智慧預設：先挑「我還沒報名、且還沒截止」最近的一場；
+               都報了就看最近的一場；都沒有就照日期排第一場 */
+            const open = list.filter(e => !isSignupLocked(e.key));
+            const notJoined = open.filter(e => !isInRoster(e.key));
+            if (notJoined.length) return notJoined[0].key;
+            if (open.length) return open[0].key;
+            return list[0].key;
         }
 
         function selectedEventObj() {
@@ -2829,10 +2855,16 @@
         function startDeadlineWatcher() {
             if (deadlineTimer) clearInterval(deadlineTimer);
             deadlineTimer = setInterval(() => {
-                if (!hasAnyAdminPerm()) return;
-                maybeAutoDraw(eventState.open || {});
-                renderSignup();
-                renderDrawModeUI();
+                if (hasAnyAdminPerm()) maybeAutoDraw(eventState.open || {});
+                /* 只更新倒數文字，不整塊重繪，避免捲動位置被拉走 */
+                refreshSignupCountdown();
+                if (hasAnyAdminPerm()) renderDrawModeUI();
+                /* 跨過截止時間才需要整塊重繪（報名鈕要變成鎖定） */
+                const k = selectedEventKey();
+                if (k && isSignupLocked(k) !== renderSignup._wasLocked) {
+                    renderSignup._wasLocked = isSignupLocked(k);
+                    renderSignup();
+                }
             }, 30000);
         }
 
@@ -3575,12 +3607,31 @@
             return !!(node && node[authState.user.uid]);
         }
 
+        /* 我是否已在名單裡（已報名 或 被列為基本隊員） */
+        function isInRoster(eventKey) {
+            if (amIRegistered(eventKey)) return true;
+            const ev = (eventState.open || {})[eventKey] || {};
+            const base = Array.isArray(ev.baseMembers) ? ev.baseMembers.map(n => String(n).trim()) : [];
+            const nick = myNickname();
+            return !!(nick && base.includes(String(nick).trim()));
+        }
+
         let __signupStyleInjected = false;
         function renderSignupStylesOnce() {
             if (__signupStyleInjected) return;
             const el = document.getElementById('sg-dynamic-style');
             if (el) { __signupStyleInjected = true; return; }
             __signupStyleInjected = true;
+        }
+
+        /* 只更新倒數小標籤，避免每 30 秒整塊重繪造成畫面跳動 */
+        function refreshSignupCountdown() {
+            const el = document.querySelector('#signupContent .sg-dl-remain');
+            if (!el) return;
+            const k = selectedEventKey();
+            if (!k) return;
+            const ms = eventDeadlineMs(k);
+            el.textContent = (ms > 0 && Date.now() < ms) ? remainText(k) : '已截止';
         }
 
         function renderSignup() {
@@ -3634,6 +3685,7 @@
 
             const list = key ? regListOf(key) : [];
             const mine = key ? amIRegistered(key) : false;
+            const inRoster = key ? isInRoster(key) : false;
             const myUid = authState.user ? authState.user.uid : null;
 
             if (countLabel) {
@@ -3654,46 +3706,66 @@
                 : `<select id="signupEventSelect" style="display:none;"><option value="${escapeHtml(key || '')}" selected></option></select>`;
 
             const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
-            const baseChips = baseList.map(n =>
-                `<span class="signup-chip base">${escapeHtml(n)}</span>`).join('');
-            const regChips = list.map(r => {
-                const isMe = myUid && r.uid === myUid;
-                const nm = r.name || r.email || '匿名';
-                return `<span class="signup-chip ${isMe ? 'me' : ''}">${isMe ? '⭐ ' : ''}${escapeHtml(nm)}</span>`;
-            }).join('');
-            const chips = (baseChips || regChips)
-                ? baseChips + regChips
-                : '<div class="signup-empty">目前尚無人報名</div>';
+            const baseSet = new Set(baseList.map(n => String(n).trim()));
+            // 基本隊員若也按了報名，不要重複顯示、不要重複計數
+            const extraRegs = list.filter(r => !baseSet.has(String((r.name || '').trim())));
+
+            const chips = baseList.map(n =>
+                    `<span class="signup-chip base">${escapeHtml(n)}</span>`).join('')
+                + extraRegs.map(r => {
+                    const isMe = myUid && r.uid === myUid;
+                    const nm = r.name || r.email || '匿名';
+                    return `<span class="signup-chip ${isMe ? 'me' : ''}">${isMe ? '⭐ ' : ''}${escapeHtml(nm)}</span>`;
+                }).join('');
+            const chipsBlock = chips || '<div class="signup-empty">目前尚無人報名</div>';
+            const totalPeople = baseList.length + extraRegs.length;
 
             const locked = isSignupLocked(key);
             const dlText = deadlineText(key);
             const dlReached = (() => { const ms = eventDeadlineMs(key); return ms > 0 && Date.now() >= ms; })();
+
+            /* ── 我的狀態：整個卡片最重要的一句話 ── */
+            let myStatus = '';
+            if (!authState.user) {
+                myStatus = `<div class="sg-me sg-me-out">👋 你還沒登入</div>`;
+            } else if (mine) {
+                myStatus = `<div class="sg-me sg-me-in">✅ 你已報名${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止</span>' : ''}</div>`;
+            } else if (inRoster) {
+                myStatus = `<div class="sg-me sg-me-in">✅ 你已在名單中（管理員列為基本隊員）</div>`;
+            } else if (locked) {
+                myStatus = `<div class="sg-me sg-me-out">🔒 你沒有報到名</div>`;
+            } else {
+                myStatus = `<div class="sg-me sg-me-out">🙋 你還沒報名</div>`;
+            }
+
+            /* ── 主要動作按鈕 ── */
             let actions = '';
             if (locked) {
                 const reason = dlReached
-                    ? `🔒 報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}，名單已鎖定`
-                    : '🔒 這場已經抽出對戰結果，名單已鎖定';
-                actions = `<div class="signup-empty" style="color:var(--danger-text);font-weight:700;">${reason}</div>`;
+                    ? `報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}`
+                    : '這場已經抽出對戰結果';
+                actions = `<div class="sg-locked">🔒 ${reason}，名單已鎖定</div>`;
             } else if (!authState.user) {
                 actions = `<button class="signup-btn signup-btn-join" onclick="signInWithGoogle()">用 Google 登入後報名</button>`;
             } else if (mine) {
                 actions = `<button class="signup-btn signup-btn-cancel" onclick="cancelMySignup()">取消我的報名</button>`;
+            } else if (inRoster) {
+                actions = `<div class="sg-locked" style="background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok-text);">你已經在這場名單裡，不用再報名</div>`;
             } else {
-                actions = `<button class="signup-btn signup-btn-join" onclick="joinEvent()">我要報名</button>`;
+                actions = `<button class="signup-btn signup-btn-join" onclick="joinEvent()">＋ 我要報名</button>`;
             }
-            /* 管理入口已移至下方獨立按鈕，報名區只留報名/取消 */
 
             const nick = myNickname();
             const mapped = nicknameIsMapped();
-            const meLine = nick
-                ? `<span class="signup-meta">你是：<b style="color:var(--poke-red);">${escapeHtml(nick)}</b>${mapped ? '' : '<span style="color:var(--text-faint);font-size:0.72rem;">（管理員尚未對應暱稱）</span>'}</span>`
+            const meLine = (nick && !mapped)
+                ? `<span class="signup-meta">你的暱稱：<b style="color:var(--poke-red);">${escapeHtml(nick)}</b><span style="color:var(--text-faint);font-size:0.72rem;">（尚未對應名單）</span></span>`
                 : '';
 
             const deadlineBox = dlText
                 ? `<div class="sg-deadline${locked ? ' locked' : ''}">
-                     <span class="sg-dl-label">${locked ? '🔒 已截止' : '⏳ 報名截止'}</span>
+                     <span class="sg-dl-label">${locked ? '🔒 已截止' : '⏳ 截止'}</span>
                      <span class="sg-dl-time">${escapeHtml(dlText)}</span>
-                     ${locked ? '' : `<span class="sg-dl-remain">倒數 ${escapeHtml(remainText(key))}</span>`}
+                     ${locked ? '' : `<span class="sg-dl-remain">${escapeHtml(remainText(key))}</span>`}
                    </div>`
                 : '';
 
@@ -3725,22 +3797,25 @@
                     <button type="button" class="sg-share-btn copy" onclick="copyEventInvite('${escapeJsStr(key)}')">📋 複製邀請</button>
                 </div>`;
 
+            if (countLabel) countLabel.textContent = '';
+
             content.innerHTML = `
                 ${picker}
                 <div class="sg-card">
+                    ${myStatus}
                     <div class="sg-top">
                         <div class="sg-date">📅 ${escapeHtml(fmtEventKey(key))}</div>
                         ${meLine}
                     </div>
                     ${infoBits.length ? `<div class="sg-info">${infoBits.join('')}</div>` : ''}
                     ${deadlineBox}
+                    <div class="sg-actions">${actions}</div>
                     <div class="sg-divider"></div>
                     <div class="sg-roster-title">
                         <span>👥 參加名單</span>
-                        <span class="sg-roster-count">${list.length + baseList.length} 人</span>
+                        <span class="sg-roster-count">${totalPeople} 人</span>
                     </div>
-                    <div class="sg-roster">${chips}</div>
-                    <div class="sg-actions">${actions}</div>
+                    <div class="sg-roster">${chipsBlock}</div>
                     ${shareBlock}
                     ${mgmtBlock}
                 </div>`;
@@ -3756,6 +3831,10 @@
             if (!key) { showToast('目前沒有開放的活動'); return; }
             if (isSignupLocked(key)) {
                 showToast('報名已截止，無法再變更');
+                return;
+            }
+            if (isInRoster(key)) {
+                showToast('你已經在這場名單裡了');
                 return;
             }
             try {
