@@ -4096,11 +4096,6 @@
                         <span class="sg-ev-badge ${st.badgeClass}" data-role="badge">${st.badge}</span>
                     </div>
                     <div class="sg-ev-sub" data-role="sub">${sub.join('　')}</div>
-                    ${st.dlText
-                        ? (st.locked
-                            ? `<div class="sg-ev-dl">🎲 已抽籤${st.joined ? '' : '・仍可報名'}</div>`
-                            : `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(st.remain)}</div>`)
-                        : ''}
                     <div class="sg-ev-hint" data-role="hint">${escapeHtml(st.hint)}</div>
                 </div>
                 <span class="sg-ev-ind ${st.indClass}" data-role="ind">${st.ind}</span>
