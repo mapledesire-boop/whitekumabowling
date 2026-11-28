@@ -365,6 +365,17 @@
         .sg-ev-ind.wait  { background: var(--poke-blue); color: #fff; }
         .sg-ev-ind.muted { background: var(--surface-3); color: var(--text-faint); }
 
+        /* 確認視窗：危險動作用實心紅，取消用中性灰，避免兩顆都粉紅分不清 */
+        #customConfirmModal .action-btn.btn-danger {
+            background: var(--danger, #d64550); color: #fff;
+            border: 1.5px solid var(--danger, #d64550); font-weight: 900;
+        }
+        #customConfirmModal .action-btn.btn-danger:active { opacity: 0.85; }
+        #customConfirmModal .action-btn.btn-secondary {
+            background: var(--surface-3, #f1eff3); color: var(--text-mid);
+            border: 1.5px solid var(--border-line);
+        }
+
         .sg-ev-hint {
             font-size: 0.72rem; font-weight: 800; color: var(--text-faint);
             margin-top: 6px; letter-spacing: 0.01em;
