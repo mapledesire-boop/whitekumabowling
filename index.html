@@ -493,6 +493,18 @@
             border: 1.5px solid var(--border-line); border-radius: var(--radius-sm);
             padding: 12px; margin-bottom: 10px; background: var(--surface-2);
         }
+        /* 已開放活動：預設收合成一行，點一下才展開細節 */
+        .reg-event-details { border: 1.5px solid var(--border-line); border-radius: var(--radius-sm); margin-bottom: 10px; background: var(--surface-2); overflow: hidden; }
+        .reg-event-details[open] { border-color: var(--poke-blue-border); }
+        .reg-event-summary {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 12px; cursor: pointer; list-style: none;
+        }
+        .reg-event-summary::-webkit-details-marker { display: none; }
+        .reg-event-summary-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+        .reg-event-chevron { font-size: 0.8rem; font-weight: 900; color: var(--text-sub); transition: transform 0.2s; flex: none; }
+        .reg-event-details[open] .reg-event-chevron { transform: rotate(90deg); }
+        .reg-event-body { padding: 0 12px 12px; }
         .reg-event-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
         .adm-people { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; font-size: 0.76rem; color: var(--text-mid); line-height: 1.5; }
         .adm-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.74rem; word-break: break-word; }
@@ -3154,6 +3166,23 @@
             window.onDrawEventSelectChange();
         };
 
+        /* 已開放活動清單：記住哪些場次是展開的（重繪時不要收回去） */
+        const eventAdminOpenSet = new Set();
+        window.rememberEventAdminOpen = function () {
+            /* 佔位：狀態改用 details 的 toggle 事件記錄，見下方的委派綁定 */
+        };
+
+        /* details 的開合一律用 toggle 事件記錄，最可靠（不依賴點擊時機）。
+           事件委派綁在容器上，清單重繪後仍然有效。 */
+        document.addEventListener('toggle', (e) => {
+            const d = e.target;
+            if (!d || !d.classList || !d.classList.contains('reg-event-details')) return;
+            const key = d.dataset.evkey;
+            if (!key) return;
+            if (d.open) eventAdminOpenSet.add(key);
+            else eventAdminOpenSet.delete(key);
+        }, true);
+
         function renderEventAdminList() {
             const box = document.getElementById('eventAdminList');
             if (!box) return;
@@ -3162,6 +3191,10 @@
                 box.innerHTML = '<div class="empty-text">目前沒有開放的活動</div>';
                 return;
             }
+            /* 記住哪些場次是展開的，資料更新重繪時不會把使用者展開的又收回去 */
+            box.querySelectorAll('details.reg-event-details[open]').forEach(d => {
+                if (d.dataset.evkey) eventAdminOpenSet.add(d.dataset.evkey);
+            });
             box.innerHTML = list.map(ev => {
                 const regs = regListOf(ev.key);
                 /* 人數＝管理員勾選的基本隊員 + 自己報名的人（同名去重） */
@@ -3179,24 +3212,34 @@
                 const countText = base.length
                     ? `共 ${totalPeople} 人（基本 ${base.length}・報名 ${extraRegs.length}）`
                     : `共 ${totalPeople} 人`;
-                return `<div class="reg-event-block">
-                    <div class="reg-event-head">
-                        <span class="reg-event-date">${escapeHtml(fmtEventKey(ev.key))}</span>
-                        <span class="signup-count" title="管理員勾選 + 自行報名，同名不重複計算">${countText}</span>
+                const isOpen = eventAdminOpenSet.has(ev.key);
+                const deadlineShort = ev.drawDeadline
+                    ? (Date.now() >= Number(ev.drawDeadline) ? '已到期' : '剩 ' + remainText(ev.key))
+                    : '未設截止';
+                return `<details class="reg-event-details" data-evkey="${escapeHtml(ev.key)}"${isOpen ? ' open' : ''}>
+                    <summary class="reg-event-summary">
+                        <div class="reg-event-summary-main">
+                            <span class="reg-event-chevron">▶</span>
+                            <span class="reg-event-date">${escapeHtml(fmtEventKey(ev.key))}</span>
+                            <span class="signup-count" title="管理員勾選 + 自行報名，同名不重複計算">${countText}</span>
+                        </div>
+                        <span style="font-size:0.74rem;color:var(--text-sub);font-weight:700;white-space:nowrap;">${escapeHtml(deadlineShort)}</span>
+                    </summary>
+                    <div class="reg-event-body">
+                        <div style="font-size:0.8rem;color:var(--text-sub);">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
+                        ${ev.drawDeadline
+                            ? `<div style="font-size:0.76rem;color:var(--orange-text);margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
+                            : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:var(--danger-text);font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
+                        }
+                        <div class="adm-people">${names}</div>
+                        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                            <button class="signup-btn signup-btn-admin" style="padding:5px 12px;font-size:0.78rem;" onclick="loadEventRoster('${escapeJsStr(ev.key)}')">帶入抽籤</button>
+                            <button class="reg-del" onclick="closeEventSignup('${escapeJsStr(ev.key)}')">關閉報名</button>
+                            <button class="reg-del" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);" onclick="closeEventSignupAndClear('${escapeJsStr(ev.key)}')">關閉並清空報名</button>
+                            <button class="reg-del" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);font-weight:900;" onclick="openDeleteEventModal('${escapeJsStr(ev.key)}')">🗑 刪除活動</button>
+                        </div>
                     </div>
-                    <div style="font-size:0.8rem;color:var(--text-sub);margin-top:6px;">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
-                    ${ev.drawDeadline
-                        ? `<div style="font-size:0.76rem;color:var(--orange-text);margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
-                        : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:var(--danger-text);font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
-                    }
-                    <div class="adm-people">${names}</div>
-                    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-                        <button class="signup-btn signup-btn-admin" style="padding:5px 12px;font-size:0.78rem;" onclick="loadEventRoster('${escapeJsStr(ev.key)}')">帶入抽籤</button>
-                        <button class="reg-del" onclick="closeEventSignup('${escapeJsStr(ev.key)}')">關閉報名</button>
-                        <button class="reg-del" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);" onclick="closeEventSignupAndClear('${escapeJsStr(ev.key)}')">關閉並清空報名</button>
-                        <button class="reg-del" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);font-weight:900;" onclick="openDeleteEventModal('${escapeJsStr(ev.key)}')">🗑 刪除活動</button>
-                    </div>
-                </div>`;
+                </details>`;
             }).join('');
         }
 
