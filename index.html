@@ -3480,17 +3480,18 @@
             document.getElementById('dataCheckModal').style.display = 'none';
         };
 
-        /* 找出「活動區與圖鑑重複」的場次 */
+        /* 找出「活動區與圖鑑重複」的場次
+           注意：只有「這一場活動本身」已抽籤才算重複。
+           同一天不同場（舊場次抽完後又新建同日的活動）不算，
+           否則會誤報、誤清掉還在報名中的新場次。 */
         function findDuplicatedEvents() {
             const rounds = state.historyRounds || [];
-            const drawnDates = new Map();
-            rounds.forEach(r => {
-                const d = r && r.eventDate;
-                if (d) drawnDates.set(d, (drawnDates.get(d) || 0) + 1);
-            });
             return openEventsList()
-                .filter(e => drawnDates.has(e.key))
-                .map(e => ({ key: e.key, rounds: drawnDates.get(e.key) }));
+                .map(e => ({
+                    key: e.key,
+                    rounds: rounds.filter(r => roundBelongsToEvent(r, e.key, e)).length
+                }))
+                .filter(x => x.rounds > 0);
         }
 
         window.renderDataCheckList = function() {
@@ -3652,12 +3653,8 @@
 
             try {
                 /* 1. 備份 */
-                const openedAt = Number(ev.openedAt || 0);
-                const relatedRounds = (state.historyRounds || []).filter(r => {
-                    const src = Number(r.sourceOpenedAt || 0);
-                    if (src > 0) return src === openedAt;      // 新版：只認同一場
-                    return r.eventDate === k;                   // 舊版：靠日期
-                });
+                const relatedRounds = (state.historyRounds || [])
+                    .filter(r => roundBelongsToEvent(r, k, ev));
                 const backup = {
                     at: Date.now(),
                     kind: 'delete-event',
@@ -3907,12 +3904,32 @@
             return hasDrawResultFor(key);
         }
 
-        /* 這場活動是否已抽出結果
-           eventDate 已含時間，所以 eventDate 相同就是同一場；
-           重開活動只是換 openedAt，不該被當成「還沒抽」。 */
+        /* 判斷某筆圖鑑紀錄是否屬於「這一場活動」。
+           關鍵：日期時間相同不代表同一場。
+           舊場次抽完籤後又新建同一天同一時段的活動時，
+           若只用 eventDate 比對，新場次會被舊紀錄誤判成「已抽籤」。
+           正解是用 sourceOpenedAt（活動建立時間）對應。
+           舊資料沒有 sourceOpenedAt，只有在無法區分時才退回日期比對。 */
+        function roundBelongsToEvent(round, key, ev) {
+            if (!round || round.eventDate !== key) return false;
+            const evOpened = Number((ev || {}).openedAt || 0);
+            const src = Number(round.sourceOpenedAt || 0);
+            if (src > 0 && evOpened > 0) return src === evOpened;
+            if (src === 0 && evOpened > 0) return false;  // 舊紀錄不屬於這場新活動
+            return true;                                   // 無法區分，退回日期比對
+        }
+
+        /* 這場活動是否已抽出結果 */
         function hasDrawResultFor(key) {
             const rounds = state.historyRounds || [];
-            return rounds.some(r => r.eventDate === key);
+            const ev = (eventState.open || {})[key] || {};
+            return rounds.some(r => roundBelongsToEvent(r, key, ev));
+        }
+
+        /* 找出「這一場活動」在圖鑑中的位置；找不到回 -1 */
+        function findRoundIndexForEvent(rounds, key) {
+            const ev = (eventState.open || {})[key] || {};
+            return rounds.findIndex(r => roundBelongsToEvent(r, key, ev));
         }
 
         function remainText(key) {
@@ -5921,7 +5938,17 @@
            eventDate 本身已含時間（2026-12-02T14:00），所以 eventDate 相同
            就一定是「同一場重開」，直接取代最安全；不同時間是不同場次，不會誤併。 */
         function mergeRoundIntoHistory(rounds, newRound) {
-            const idx = rounds.findIndex(r => r.eventDate === newRound.eventDate);
+            /* 只取代「同一場活動」的舊結果（靠 sourceOpenedAt 對應）。
+               同一天不同場（例如舊場次抽完後又新建同日的活動）各自獨立，
+               不能互相覆蓋。 */
+            const src = Number(newRound.sourceOpenedAt || 0);
+            const idx = rounds.findIndex(r => {
+                if (r.eventDate !== newRound.eventDate) return false;
+                const rsrc = Number(r.sourceOpenedAt || 0);
+                if (src > 0 && rsrc > 0) return rsrc === src;
+                if (src > 0 && rsrc === 0) return false;  // 舊紀錄不屬於這場新活動
+                return true;                               // 無法區分，退回日期比對
+            });
             if (idx >= 0) rounds[idx] = newRound;
             else rounds.push(newRound);
             return rounds;
@@ -5935,7 +5962,7 @@
         function absorbLateJoinersIntoRound(key) {
             const rounds = [...(state.historyRounds || [])];
             const ev = (eventState.open || {})[key] || {};
-            const idx = rounds.findIndex(r => r.eventDate === key);
+            const idx = findRoundIndexForEvent(rounds, key);
             if (idx < 0) return false;               // 這場還沒抽籤，沒有東西可補
 
             const round = rounds[idx];
@@ -5980,7 +6007,7 @@
             if (!nm) return false;
             const rounds = [...(state.historyRounds || [])];
             const ev = (eventState.open || {})[key] || {};
-            const idx = rounds.findIndex(r => r.eventDate === key);
+            const idx = findRoundIndexForEvent(rounds, key);
             if (idx < 0) return false;               // 還沒抽籤，不用動
 
             const round = rounds[idx];
