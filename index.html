@@ -781,6 +781,22 @@
         </div>
     </div>
 
+    <!-- 活動建立入口（僅有 activity 權限者） -->
+    <div class="box" id="eventCreateBox" data-perm="activity" style="margin-top: 14px; border-color: #0369A1; background: #E0F2FE;">
+        <button type="button" class="btn-pool-trigger" style="border-color: #0369A1; color: #0369A1;" onclick="openEventAdminModal()">
+            <span>📅 建立活動</span>
+            <span style="font-size: 0.8rem; white-space: nowrap;">開放報名 ➜</span>
+        </button>
+    </div>
+
+    <!-- 抽籤作業入口（僅有 draw 權限者） -->
+    <div class="box" id="drawBoxEntry" data-perm="draw" style="margin-top: 14px; border-color: #C2410C; background: #FFF7ED;">
+        <button type="button" class="btn-pool-trigger" style="border-color: #C2410C; color: #C2410C;" onclick="openDrawWorkModal()">
+            <span>🎲 抽籤作業</span>
+            <span style="font-size: 0.8rem; white-space: nowrap;">擲球配對 ➜</span>
+        </button>
+    </div>
+
     <div class="box" style="margin-top: 14px; border-color: #F59E0B; background: #FFFBEB;">
         <div class="section-header" style="margin-bottom: 8px;">
             <h3 style="color: #B45309;">⭐ 餐廳評價</h3>
@@ -2610,6 +2626,9 @@
 
         window.openEventAdminModal = function() {
             if (!can('activity') && !can('draw')) { showToast(authState.user ? '你沒有活動管理或抽籤的權限' : '請先用 Google 帳號登入'); return; }
+            document.querySelector('#eventAdminModal .modal-header h3').textContent = '🗂 活動開放管理';
+            const listEl = document.getElementById('eventAdminList');
+            if (listEl) listEl.style.display = '';
             document.getElementById('eventAdminModal').style.display = 'flex';
             document.getElementById('eventCreatePane').style.display = can('activity') ? '' : 'none';
             document.getElementById('eventAdminListTitle').style.display = can('activity') ? '' : 'none';
@@ -2625,6 +2644,22 @@
         };
         window.closeEventAdminModal = function() {
             document.getElementById('eventAdminModal').style.display = 'none';
+        };
+
+        /* 只開「抽籤作業」：隱藏建立活動區，只留抽籤面板 */
+        window.openDrawWorkModal = function() {
+            if (!can('draw')) { showToast(authState.user ? '你沒有抽籤的權限' : '請先用 Google 帳號登入'); return; }
+            const modal = document.getElementById('eventAdminModal');
+            if (!modal) return;
+            document.querySelector('#eventAdminModal .modal-header h3').textContent = '🎲 抽籤作業';
+            document.getElementById('eventCreatePane').style.display = 'none';
+            document.getElementById('eventAdminListTitle').style.display = 'none';
+            const listEl = document.getElementById('eventAdminList');
+            if (listEl) listEl.style.display = 'none';
+            document.getElementById('drawPane').style.display = '';
+            renderDrawEventOptions();
+            renderDrawRosterPreview(document.getElementById('drawEventSelect')?.value || '');
+            modal.style.display = 'flex';
         };
 
         /* 把某場報名者帶入抽籤名單（僅管理員） */
@@ -2949,15 +2984,10 @@
 
             // 真的沒有開放活動
             if (list0.length === 0) {
-                const adminBtn = (can('activity') || can('draw'))
-                    ? `<div class="signup-actions">
-                         <button class="signup-btn signup-btn-admin" onclick="openEventAdminModal()">🗂 活動與抽籤管理</button>
-                       </div>`
-                    : '';
                 content.innerHTML = `<div class="signup-empty" style="text-align:center;padding:14px 8px;line-height:1.8;">
                     🗓️ 目前沒有開放的活動<br>
                     <span style="font-size:0.78rem;">等管理員開放後就能在這裡報名</span>
-                </div>${adminBtn}`;
+                </div>`;
                 if (countLabel) countLabel.textContent = '';
                 return;
             }
@@ -3010,9 +3040,7 @@
             } else {
                 actions = `<button class="signup-btn signup-btn-join" onclick="joinEvent()">我要報名</button>`;
             }
-            if (can('activity') || can('draw')) {
-                actions += `<button class="signup-btn signup-btn-admin" onclick="openEventAdminModal()">🗂 活動與抽籤管理</button>`;
-            }
+            /* 管理入口已移至下方獨立按鈕，報名區只留報名/取消 */
 
             const nick = myNickname();
             const mapped = nicknameIsMapped();
