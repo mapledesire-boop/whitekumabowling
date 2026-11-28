@@ -212,6 +212,52 @@
         .signup-empty { font-size: 0.82rem; color: #9CA3AF; margin-top: 10px; }
         .signup-count { font-size: 0.78rem; font-weight: 800; color: var(--poke-purple); }
 
+        /* ===== 報名區新版排版 ===== */
+        .sg-card {
+            background: #fff; border: 2px solid #E5E7EB; border-radius: 16px;
+            padding: 16px; margin-bottom: 12px;
+        }
+        .sg-top {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            gap: 8px; flex-wrap: wrap;
+        }
+        .sg-date { font-weight: 900; color: var(--poke-blue); font-size: 1.02rem; line-height: 1.4; }
+        .sg-info {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+        }
+        .sg-info-item {
+            font-size: 0.78rem; font-weight: 700; color: #475569;
+            background: #F8FAFC; border: 1px solid #E2E8F0;
+            border-radius: 8px; padding: 4px 10px;
+        }
+        .sg-deadline {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+            margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+            background: #FFF7ED; border: 1.5px solid #FED7AA;
+        }
+        .sg-deadline.locked { background: #FEF2F2; border-color: #FCA5A5; }
+        .sg-dl-label { font-size: 0.8rem; font-weight: 900; color: #C2410C; }
+        .sg-deadline.locked .sg-dl-label { color: #B91C1C; }
+        .sg-dl-time { font-size: 0.84rem; font-weight: 800; color: #374151; }
+        .sg-dl-remain {
+            font-size: 0.76rem; font-weight: 800; color: #fff;
+            background: #C2410C; border-radius: 999px; padding: 2px 10px;
+        }
+        .sg-divider { height: 1px; background: #F1F5F9; margin: 14px 0 12px; }
+        .sg-roster-title {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.86rem; font-weight: 900; color: #334155; margin-bottom: 10px;
+        }
+        .sg-roster-count {
+            font-size: 0.76rem; font-weight: 800; color: var(--poke-purple);
+            background: #F5F3FF; border-radius: 999px; padding: 2px 10px;
+        }
+        .sg-roster { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sg-roster .signup-chip { font-size: 0.8rem; }
+        .sg-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+        .sg-actions .signup-btn { width: 100%; text-align: center; justify-content: center; min-height: 46px; font-size: 0.92rem; }
+        .sg-actions .signup-empty { text-align: center; padding: 12px; background: #FEF2F2; border-radius: 10px; }
+
         /* 報名管理 */
         .reg-event-block {
             border: 1.5px solid #E2E8F0; border-radius: var(--radius-sm);
@@ -725,7 +771,7 @@
     </div>
 
     <!-- 報名區（原預組隊伍庫位置） -->
-    <div class="box" id="signupBox" data-perm="signup" style="display:none;">
+    <div class="box" id="signupBox" style="display:none;">
         <div class="section-header">
             <h3>🙋 報名這次活動</h3>
             <span class="signup-count" id="signupCountLabel"></span>
@@ -1184,10 +1230,12 @@
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
                     <label>🍽️ 餐廳（可留空）</label>
-                    <input type="text" id="newEventRestaurant" placeholder="例如：銘心割烹壽司" oninput="onNewEventRestaurantInput()">
-                    <div id="newEventRestQuick" class="evt-chips" style="margin-top:8px;max-height:132px;"></div>
+                    <select id="newEventRestaurantSelect" onchange="onNewEventRestaurantSelect()" style="margin-bottom:8px;">
+                        <option value="">— 從常用餐廳選擇 —</option>
+                    </select>
+                    <input type="text" id="newEventRestaurant" placeholder="或直接輸入餐廳名稱">
                     <p style="font-size:0.72rem;color:#9CA3AF;margin:6px 0 0 0;line-height:1.5;">
-                        點上方快速選單帶入，或直接打字。常用與最近去過的排在前面。
+                        📌 為針選餐廳。排序：針選 → 最近去過 → 名稱。直接輸入可新增。
                     </p>
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
@@ -1926,9 +1974,7 @@
                 const p = el.getAttribute('data-perm');
                 if (p === 'anyadmin') return; // 由 renderMyAdminBox 控制
                 if (p === 'signup') {
-                    // 只有管理員開放活動日期後才顯示報名區
-                    const hasOpen = !!(eventState.open && Object.keys(eventState.open).length);
-                    el.style.display = hasOpen ? '' : 'none';
+                    // 報名區的可見性完全交給 renderSignup() 控制，避免兩邊互拉
                     return;
                 }
                 const ok = p === 'admin' ? authState.isAdmin : can(p);
@@ -2085,41 +2131,36 @@
             }).join('');
         }
 
-        /* 活動建立表單：餐廳快速選擇 */
+        /* 活動建立表單：餐廳下拉選單（沿用原版排序與 📌 釘選） */
         function renderNewEventRestQuick() {
-            const box = document.getElementById('newEventRestQuick');
-            if (!box) return;
+            const sel = document.getElementById('newEventRestaurantSelect');
+            if (!sel) return;
             let names = [];
             try { names = getAllRestaurants() || []; } catch (e) { names = []; }
-            if (!names.length) { box.innerHTML = ''; return; }
             const inp = document.getElementById('newEventRestaurant');
             const cur = (inp && inp.value ? inp.value : '').trim();
-            box.innerHTML = names.slice(0, 30).map(n => {
-                const on = n === cur;
-                return `<span class="evt-chip${on ? ' on' : ''}" onclick="pickNewEventRestaurant(this)" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`;
+            const pinned = (state.pinnedRestaurants || []);
+            const lastUsedMap = (typeof getRestaurantLastUsedDatesMap === 'function')
+                ? getRestaurantLastUsedDatesMap() : {};
+
+            const opts = names.map(n => {
+                const mark = pinned.includes(n) ? '📌 ' : '📍 ';
+                const d = lastUsedMap[n] ? ` (${lastUsedMap[n]})` : '';
+                const label = `${mark}${n}${d}`;
+                return `<option value="${escapeHtml(n)}"${n === cur ? ' selected' : ''}>${escapeHtml(label)}</option>`;
             }).join('');
+
+            sel.innerHTML = '<option value="">— 從常用餐廳選擇 —</option>' + opts;
+            if (cur && names.includes(cur)) sel.value = cur;
+            else sel.value = '';
         }
 
-        window.onNewEventRestaurantInput = function() {
+        window.onNewEventRestaurantSelect = function() {
+            const sel = document.getElementById('newEventRestaurantSelect');
             const inp = document.getElementById('newEventRestaurant');
-            const cur = (inp && inp.value ? inp.value : '').trim();
-            document.querySelectorAll('#newEventRestQuick .evt-chip').forEach(c => {
-                c.classList.toggle('on', c.getAttribute('data-name') === cur);
-            });
-        };
-
-        window.pickNewEventRestaurant = function(el) {
-            const name = el.getAttribute('data-name') || '';
-            const inp = document.getElementById('newEventRestaurant');
-            if (!inp) return;
-            if (inp.value === name) {
-                inp.value = '';
-                el.classList.remove('on');
-            } else {
-                inp.value = name;
-                document.querySelectorAll('#newEventRestQuick .evt-chip').forEach(c => c.classList.remove('on'));
-                el.classList.add('on');
-            }
+            if (!sel || !inp) return;
+            if (sel.value) inp.value = sel.value;
+            else if (!inp.value) inp.value = '';
         };
 
         window.pickNewEventTeamSize = function(el) {
@@ -2881,30 +2922,45 @@
             return !!(node && node[authState.user.uid]);
         }
 
+        let __signupStyleInjected = false;
+        function renderSignupStylesOnce() {
+            if (__signupStyleInjected) return;
+            const el = document.getElementById('sg-dynamic-style');
+            if (el) { __signupStyleInjected = true; return; }
+            __signupStyleInjected = true;
+        }
+
         function renderSignup() {
             const box = document.getElementById('signupBox');
             const content = document.getElementById('signupContent');
             const countLabel = document.getElementById('signupCountLabel');
             if (!box || !content) return;
 
+            // 報名區永遠存在，不再因資料未到而閃退
+            box.style.display = '';
             const list0 = openEventsList();
 
-            // 沒有任何開放活動 → 全部隱藏（成員看不到報名區）
-            if (list0.length === 0) {
-                if (can('activity') || can('draw')) {
-                    box.style.display = '';
-                    content.innerHTML = `<div class="signup-empty">目前沒有開放的活動</div>
-                        <div class="signup-actions">
-                            <button class="signup-btn signup-btn-admin" onclick="openEventAdminModal()">🗂 活動與抽籤管理</button>
-                        </div>`;
-                    if (countLabel) countLabel.textContent = '';
-                } else {
-                    box.style.display = 'none';
-                }
+            // 還沒載入完（eventState.open 為 null）→ 顯示載入中，避免誤判為「沒有活動」
+            if (eventState.open === null) {
+                content.innerHTML = '<div class="signup-empty">載入報名資料中…</div>';
+                if (countLabel) countLabel.textContent = '';
                 return;
             }
 
-            box.style.display = '';
+            // 真的沒有開放活動
+            if (list0.length === 0) {
+                const adminBtn = (can('activity') || can('draw'))
+                    ? `<div class="signup-actions">
+                         <button class="signup-btn signup-btn-admin" onclick="openEventAdminModal()">🗂 活動與抽籤管理</button>
+                       </div>`
+                    : '';
+                content.innerHTML = `<div class="signup-empty" style="text-align:center;padding:14px 8px;line-height:1.8;">
+                    🗓️ 目前沒有開放的活動<br>
+                    <span style="font-size:0.78rem;">等管理員開放後就能在這裡報名</span>
+                </div>${adminBtn}`;
+                if (countLabel) countLabel.textContent = '';
+                return;
+            }
             const key = selectedEventKey();
             const ev = selectedEventObj();
             regState.myEventKey = key;
@@ -2964,18 +3020,37 @@
                 ? `<span class="signup-meta">你是：<b style="color:var(--poke-red);">${escapeHtml(nick)}</b>${mapped ? '' : '<span style="color:#9CA3AF;font-size:0.72rem;">（管理員尚未對應暱稱）</span>'}</span>`
                 : '';
 
+            const deadlineBox = dlText
+                ? `<div class="sg-deadline${locked ? ' locked' : ''}">
+                     <span class="sg-dl-label">${locked ? '🔒 已截止' : '⏳ 報名截止'}</span>
+                     <span class="sg-dl-time">${escapeHtml(dlText)}</span>
+                     ${locked ? '' : `<span class="sg-dl-remain">倒數 ${escapeHtml(remainText(key))}</span>`}
+                   </div>`
+                : '';
+
+            const infoBits = [];
+            if (ev && ev.restaurant) infoBits.push(`<span class="sg-info-item">🍽️ ${escapeHtml(ev.restaurant)}</span>`);
+            if (ev && ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
+            if (ev && Number(ev.teamSize)) infoBits.push(`<span class="sg-info-item">👥 ${Number(ev.teamSize)} 人一組</span>`);
+
             content.innerHTML = `
                 ${picker}
-                <div class="signup-card">
-                    <div class="signup-head">
-                        <span class="signup-date">📅 ${escapeHtml(fmtEventKey(key))}</span>
+                <div class="sg-card">
+                    <div class="sg-top">
+                        <div class="sg-date">📅 ${escapeHtml(fmtEventKey(key))}</div>
                         ${meLine}
                     </div>
-                    <div class="signup-meta">${ev && ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}${ev && ev.mealTime ? '　⏰ ' + escapeHtml(ev.mealTime) : ''}</div>
-                    ${dlText ? `<div class="signup-meta" style="color:${locked ? '#B91C1C' : '#C2410C'};font-weight:800;">⏳ 報名截止 ${escapeHtml(dlText)}${locked ? '（已截止）' : `（還可修改，倒數 ${escapeHtml(remainText(key))}）`}</div>` : ''}
-                    <div class="signup-list">${chips}</div>
-                    <div class="signup-actions">${actions}</div>
+                    ${infoBits.length ? `<div class="sg-info">${infoBits.join('')}</div>` : ''}
+                    ${deadlineBox}
+                    <div class="sg-divider"></div>
+                    <div class="sg-roster-title">
+                        <span>👥 參加名單</span>
+                        <span class="sg-roster-count">${list.length + baseList.length} 人</span>
+                    </div>
+                    <div class="sg-roster">${chips}</div>
+                    <div class="sg-actions">${actions}</div>
                 </div>`;
+            renderSignupStylesOnce();
         }
 
         window.joinEvent = async function() {
