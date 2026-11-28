@@ -2775,13 +2775,24 @@
         };
 
         /* 截止 = 今天 + 3 天 21:00；若超過活動時間，往前挪到活動前一天 21:00 */
+        /* 預設報名截止日：
+           1. 活動前 3 天 21:00
+           2. 若「活動前 3 天」已經過了（距離活動不足 3 天）→ 改成活動前 1 天 21:00
+           3. 若連「活動前 1 天」也已經過了 → 現在 + 24 小時
+           手動抽籤的場次不套用（那些場次不設自動截止）。 */
         function defaultDeadlineFor(dateStr, timeStr) {
             const now = new Date();
             const evt = new Date(`${dateStr}T${timeStr || '13:00'}`);
-            let dl = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 21, 0, 0, 0);
-            if (!isNaN(evt.getTime()) && dl.getTime() >= evt.getTime()) {
-                dl = new Date(evt.getTime() - 24 * 60 * 60 * 1000);
-                dl.setHours(21, 0, 0, 0);
+            const at21 = d => { const x = new Date(d); x.setHours(21, 0, 0, 0); return x; };
+
+            let dl = null;
+            if (!isNaN(evt.getTime())) {
+                dl = at21(evt.getTime() - 3 * 24 * 60 * 60 * 1000);
+                if (dl.getTime() <= now.getTime()) {
+                    dl = at21(evt.getTime() - 24 * 60 * 60 * 1000);
+                }
+            } else {
+                dl = at21(now.getTime() + 3 * 24 * 60 * 60 * 1000);
             }
             if (dl.getTime() <= now.getTime()) {
                 dl = new Date(now.getTime() + 24 * 60 * 60 * 1000);
