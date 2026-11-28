@@ -170,7 +170,11 @@
             gap: 8px; flex-wrap: wrap;
         }
         .draw-ev-date { font-weight: 900; font-size: 0.94rem; color: var(--poke-blue); }
-        .draw-ev-sub { font-size: 0.78rem; color: var(--text-mid); margin-top: 6px; line-height: 1.6; }
+        .draw-ev-sub {
+            display: flex; flex-wrap: wrap; gap: 4px 10px;
+            font-size: 0.78rem; color: var(--text-mid); margin-top: 8px; line-height: 1.5;
+        }
+        .draw-ev-tag { white-space: nowrap; }
         .draw-ev-hint {
             font-size: 0.72rem; font-weight: 800; color: var(--text-faint); margin-top: 6px;
         }
@@ -3142,7 +3146,7 @@
                 if (ev.restaurant) sub.push('🍽️ ' + escapeHtml(ev.restaurant));
                 if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
                 if (Number(ev.teamSize)) sub.push('👥 ' + Number(ev.teamSize) + ' 人一組');
-                sub.push('可抽 ' + players.length + ' 人');
+                sub.push('🎳 可抽 ' + players.length + ' 人');
 
                 const badge = locked ? '✅ 已抽出' : (players.length ? '🎲 可抽籤' : '⏳ 尚無名單');
                 const badgeClass = locked ? 'ok' : (players.length ? 'wait' : 'muted');
@@ -3156,7 +3160,7 @@
                             <span class="draw-ev-date">${escapeHtml(fmtEventKey(e.key))}</span>
                             <span class="sg-ev-badge ${badgeClass}">${badge}</span>
                         </div>
-                        <div class="draw-ev-sub">${sub.join('　')}</div>
+                        <div class="draw-ev-sub">${sub.map(t => `<span class="draw-ev-tag">${t}</span>`).join('')}</div>
                         <div class="draw-ev-hint">${hint}</div>
                     </div>
                     <span class="draw-ev-ind">${active ? '✓' : '🎲'}</span>
