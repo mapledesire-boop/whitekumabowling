@@ -4083,6 +4083,7 @@
             sub.push('🍽️ ' + (restName2 ? escapeHtml(restName2) : '餐廳未定'));
             if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
             sub.push('👥 ' + st.total + ' 人');
+            if (st.dlText) sub.push('🗓️ 截止 ' + escapeHtml(st.dlText));
 
             /* 整張卡就是按鈕；截止後仍可點（晚報名會補進圖鑑） */
             const disabled = '';
@@ -4138,6 +4139,8 @@
                 subParts.push('🍽️ ' + (rn ? escapeHtml(rn) : '餐廳未定'));
                 if (ev.mealTime) subParts.push('⏰ ' + escapeHtml(ev.mealTime));
                 subParts.push('👥 ' + (baseS.length + extraS.length) + ' 人');
+                const dlS = deadlineText(key);
+                if (dlS) subParts.push('🗓️ 截止 ' + escapeHtml(dlS));
                 subEl.innerHTML = subParts.join('　');
             }
 
@@ -4319,6 +4322,7 @@
             const restName = (ev && ev.restaurant) ? String(ev.restaurant).trim() : '';
             infoBits.push(`<span class="sg-info-item">🍽️ ${restName ? escapeHtml(restName) : '餐廳未定'}</span>`);
             if (ev && ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
+            if (dlText) infoBits.push(`<span class="sg-info-item">🗓️ 截止 ${escapeHtml(dlText)}</span>`);
 
             /* 管理入口：權限控制，只有對應權限者才看得到 */
             const mgmtEntries = [];
