@@ -390,6 +390,29 @@
 
         .sg-ev-main { flex: 1 1 auto; min-width: 0; }
 
+        /* 卡片內排版：這幾個 class 先前完全沒有樣式，
+           日期與資訊會照 inline 預設亂斷行、互相重疊。補齊並固定成
+           「標題列（日期＋狀態）→ 資訊列 → 名單 → 提示」四段。 */
+        .sg-ev-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px; flex-wrap: nowrap;
+        }
+        .sg-ev-date {
+            font-size: 0.98rem; font-weight: 900; color: var(--poke-blue);
+            line-height: 1.35; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis;
+        }
+        .sg-ev-sub {
+            display: flex; flex-wrap: wrap; align-items: center;
+            gap: 4px 12px; margin-top: 6px;
+            font-size: 0.8rem; font-weight: 700; color: var(--text-mid);
+            line-height: 1.5;
+        }
+        .sg-ev-dl {
+            font-size: 0.76rem; font-weight: 800; color: var(--text-faint);
+            margin-top: 6px; line-height: 1.5;
+        }
+
         /* 狀態標籤（✓已報名 / ➕可報名 / 🔒已截止）
            這個 class 先前完全沒有樣式，導致卡片內容散開，補上。 */
         .sg-ev-badge {
@@ -3285,7 +3308,7 @@
                         <span style="font-size:0.74rem;color:var(--text-sub);font-weight:700;white-space:nowrap;">${escapeHtml(deadlineShort)}</span>
                     </summary>
                     <div class="reg-event-body">
-                        <div style="font-size:0.8rem;color:var(--text-sub);">🍽️ ${ev.restaurant ? escapeHtml(ev.restaurant) : '餐廳未定'}</div>
+                        <div style="font-size:0.8rem;color:var(--text-sub);">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
                         ${ev.drawDeadline
                             ? `<div style="font-size:0.76rem;color:var(--orange-text);margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
                             : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:var(--danger-text);font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
@@ -4089,12 +4112,14 @@
 
         function renderSignupEventCard(ev) {
             const st = signupCardState(ev);
+            /* 餐廳未定時，餐廳與用餐時間都不顯示；人數單獨呈現 */
             const sub = [];
             const restName2 = (ev && ev.restaurant) ? String(ev.restaurant).trim() : '';
-            sub.push('🍽️ ' + (restName2 ? escapeHtml(restName2) : '餐廳未定'));
-            if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
+            if (restName2) {
+                sub.push('🍽️ ' + escapeHtml(restName2));
+                if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
+            }
             sub.push('👥 ' + st.total + ' 人');
-            if (st.dlText) sub.push('🗓️ 截止 ' + escapeHtml(st.dlText));
 
             /* 整張卡就是按鈕；截止後仍可點（晚報名會補進圖鑑） */
             const disabled = '';
@@ -4108,6 +4133,7 @@
                         <span class="sg-ev-badge ${st.badgeClass}" data-role="badge">${st.badge}</span>
                     </div>
                     <div class="sg-ev-sub" data-role="sub">${sub.join('　')}</div>
+                    ${st.dlText ? `<div class="sg-ev-dl" data-role="dl">🗓️ 報名截止　${escapeHtml(st.dlText)}</div>` : ''}
                     <div class="sg-ev-hint" data-role="hint">${escapeHtml(st.hint)}</div>
                 </div>
                 <span class="sg-ev-ind ${st.indClass}" data-role="ind">${st.ind}</span>
@@ -4147,12 +4173,18 @@
                 const extraS = regListOf(key).filter(r => !baseSetS.has(String((r.name || '').trim())));
                 const subParts = [];
                 const rn = (ev && ev.restaurant) ? String(ev.restaurant).trim() : '';
-                subParts.push('🍽️ ' + (rn ? escapeHtml(rn) : '餐廳未定'));
-                if (ev.mealTime) subParts.push('⏰ ' + escapeHtml(ev.mealTime));
+                if (rn) {
+                    subParts.push('🍽️ ' + escapeHtml(rn));
+                    if (ev.mealTime) subParts.push('⏰ ' + escapeHtml(ev.mealTime));
+                }
                 subParts.push('👥 ' + (baseS.length + extraS.length) + ' 人');
-                const dlS = deadlineText(key);
-                if (dlS) subParts.push('🗓️ 截止 ' + escapeHtml(dlS));
                 subEl.innerHTML = subParts.join('　');
+                const dlS = deadlineText(key);
+                const dlEl2 = el.querySelector('[data-role="dl"]');
+                if (dlEl2) {
+                    dlEl2.innerHTML = dlS ? `🗓️ 報名截止　${escapeHtml(dlS)}` : '';
+                    dlEl2.style.display = dlS ? '' : 'none';
+                }
             }
 
             const rosterEl = el.querySelector('[data-role="roster"]');
@@ -4329,11 +4361,13 @@
                餐廳與用餐時間各自成一個標籤（餐廳沒填就只顯示時間，
                不要出現「🍽️ 18:00」這種碗盤配時間的怪組合）。
                抽籤時間／倒數／提醒都不顯示（那是管理端的事）。 */
+            /* 餐廳未定時，餐廳與用餐時間整段都不顯示（避免「餐廳未定 18:00」這種噪音）。 */
             const infoBits = [];
             const restName = (ev && ev.restaurant) ? String(ev.restaurant).trim() : '';
-            infoBits.push(`<span class="sg-info-item">🍽️ ${restName ? escapeHtml(restName) : '餐廳未定'}</span>`);
-            if (ev && ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
-            if (dlText) infoBits.push(`<span class="sg-info-item">🗓️ 截止 ${escapeHtml(dlText)}</span>`);
+            if (restName) {
+                infoBits.push(`<span class="sg-info-item">🍽️ ${escapeHtml(restName)}</span>`);
+                if (ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
+            }
 
             /* 管理入口：權限控制，只有對應權限者才看得到 */
             const mgmtEntries = [];
@@ -4407,7 +4441,8 @@
                             <span class="sg-ev-badge ${badgeClass}" data-role="badge">${badge}</span>
                         </div>
                         ${infoHtml}
-                        <div class="sg-ev-sub" style="margin-top:10px;">
+                        ${dlText ? `<div class="sg-ev-dl">🗓️ 報名截止　${escapeHtml(dlText)}</div>` : ''}
+                        <div class="sg-ev-sub" style="margin-top:8px;">
                             👥 參加名單　<b style="color:var(--poke-purple);" data-role="rosterCount">${totalPeople} 人</b>
                         </div>
                         <div class="sg-ev-roster" data-role="roster">${chipsBlock}</div>
