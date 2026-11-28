@@ -1325,12 +1325,6 @@
                 只會顯示你被授權的專區。
             </p>
 
-            <div class="hub-item" id="itemEvents" style="border-color:var(--orange);background:var(--orange-bg);">
-                <div class="hub-title" style="color:var(--orange-text);">🗂 活動與抽籤管理</div>
-                <div class="hub-sub">建立活動日期、開放報名、擲球配對</div>
-                <button type="button" class="hub-btn" style="background:var(--orange-text);" onclick="closeAdminHub(); openEventAdminModal();">進入</button>
-            </div>
-
             <div class="hub-item" id="itemNickname" style="border-color:var(--pink);background:var(--pink-bg);">
                 <div class="hub-title" style="color:var(--pink-text);">🏷️ 暱稱對應</div>
                 <div class="hub-sub">管理 Google 帳號 ↔ 群組暱稱（已對應 <strong id="nicknameMapBadge" style="color:var(--pink-text);">0</strong> 人）</div>
@@ -2524,9 +2518,9 @@
         }
 
         /* 後台總覽卡片：逐項依權限過濾 */
+        /* 活動建立／抽籤配對的入口就在「活動報名處」下方，
+           這裡不再重複列出，避免同一功能出現兩個入口。 */
         const MY_ADMIN_ITEMS = [
-            { perm: 'activity', icon: '📅', label: '活動建立', color: 'var(--poke-blue)', bg: 'var(--poke-blue-light)', fn: 'openEventAdminModal' },
-            { perm: 'draw', icon: '🎲', label: '抽籤配對', color: 'var(--orange-text)', bg: 'var(--orange-bg)', fn: 'openEventAdminModal' },
             { perm: 'nickname', icon: '🏷️', label: '暱稱對應', color: 'var(--pink-text)', bg: 'var(--pink-bg)', fn: 'openNicknameMapModal' },
             { perm: 'rookie', icon: '🔰', label: '新手保護期', color: 'var(--ok-text)', bg: 'var(--ok-bg)', fn: 'openRookieProtectionModal' },
             { perm: 'vehicle', icon: '🚗', label: '車輛管理', color: 'var(--poke-blue)', bg: 'var(--poke-blue-light)', fn: 'openVehicleManagementModal' },
@@ -2553,7 +2547,6 @@
         function applyAdminHubItems() {
             // 後台總覽卡片逐項依權限顯示；總管理員全看得到
             const map = {
-                itemEvents: ['activity', 'draw'],
                 itemNickname: ['nickname'],
                 itemRookie: ['rookie'],
                 itemVehicle: ['vehicle'],
