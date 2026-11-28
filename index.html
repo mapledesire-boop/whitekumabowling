@@ -1113,7 +1113,7 @@
     <div class="box">
         <div class="section-header">
             <h3>📖 訓練家對戰圖鑑</h3>
-            <button type="button" id="btnClearCloud" class="btn-danger" data-perm="draw" onclick="clearCloudHistory()">🗑 清空紀錄</button>
+            <button type="button" id="btnClearCloud" class="btn-danger" data-perm="history" onclick="clearCloudHistory()">🗑 清空紀錄</button>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
             <button type="button" class="btn-category-trigger" style="border: 2px solid var(--poke-blue); color: var(--poke-blue);" onclick="openUpcomingBattlesModal()">
@@ -1427,6 +1427,55 @@
             <div class="btn-action">
                 <button type="button" class="action-btn btn-secondary" onclick="closeConfirmModal(false)">取消</button>
                 <button type="button" class="action-btn btn-primary" id="confirmModalSubmitBtn" onclick="closeConfirmModal(true)">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6-1. 清空紀錄：安全確認彈窗 -->
+    <div id="clearRecordsModal" class="modal-backdrop" style="display: none;">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3 style="color: var(--danger-text);">⚠️ 清空所有對戰紀錄</h3>
+                <button type="button" class="modal-close" onclick="closeClearRecordsModal()">✖</button>
+            </div>
+
+            <div style="background: var(--danger-bg); border: 2px solid var(--danger-border); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;">
+                <div style="font-size: 0.88rem; font-weight: 900; color: var(--danger-text); line-height: 1.7;">
+                    這個動作會刪除下列資料，<u>無法用復原鍵救回</u>：
+                </div>
+                <div style="font-size: 0.86rem; color: var(--danger-text); margin-top: 8px; line-height: 1.8;">
+                    ・歷史對戰紀錄 <b id="clearRecHistCount">0</b> 筆<br>
+                    ・所有場次卡池與加碼設定
+                </div>
+            </div>
+
+            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.84rem; color: var(--text-mid); font-weight: 800; margin-bottom: 12px; cursor: pointer; line-height: 1.6;">
+                <input type="checkbox" id="clearRecAlsoRest" style="margin-top: 3px; width: 18px; height: 18px; flex: none;">
+                <span>同時清除自訂餐廳清單（<b id="clearRecRestCount">0</b> 家）<br>
+                    <span style="font-size: 0.76rem; color: var(--text-faint); font-weight: 700;">預設不勾，餐廳清單與戰績無關</span>
+                </span>
+            </label>
+
+            <div style="background: var(--ok-bg); border: 1.5px solid var(--ok-border); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.8rem; color: var(--ok-text); font-weight: 800; line-height: 1.6;">
+                ✅ 刪除前會自動把目前資料存一份備份，可在本頁下方還原。
+            </div>
+
+            <label style="font-size: 0.84rem; font-weight: 900; color: var(--text-main); display: block; margin-bottom: 6px;">
+                請輸入「<b style="color: var(--danger-text);">清空紀錄</b>」四個字確認：
+            </label>
+            <input type="text" id="clearRecConfirmInput" placeholder="清空紀錄" autocomplete="off"
+                   style="width: 100%; font-size: 16px; padding: 10px 12px; margin-bottom: 14px;"
+                   oninput="updateClearSubmitState()">
+
+            <div class="btn-action">
+                <button type="button" class="action-btn btn-secondary" onclick="closeClearRecordsModal()">取消</button>
+                <button type="button" class="action-btn btn-danger" id="clearRecSubmitBtn"
+                        style="flex: 1.4;" disabled onclick="doClearRecords()">請稍候…</button>
+            </div>
+
+            <div id="clearRecBackupBox" style="margin-top: 18px; padding-top: 14px; border-top: 1.5px dashed var(--border-line);">
+                <div style="font-size: 0.8rem; font-weight: 900; color: var(--text-sub); margin-bottom: 8px;">🗂️ 最近備份（可還原）</div>
+                <div id="clearRecBackupList" style="font-size: 0.78rem; color: var(--text-faint);">載入中…</div>
             </div>
         </div>
     </div>
@@ -6095,40 +6144,151 @@
             showToast("對戰紀錄變更成功！");
         };
 
-        window.clearCloudHistory = function() { if (!can('draw')) { showToast('你沒有清空紀錄的權限'); return; } 
-            const btn = document.getElementById('btnClearCloud');
-            if (state.historyRounds.length === 0) return;
-            if (state.clearStep === 0) {
-                state.clearStep = 1;
-                let countdown = 5;
-                btn.disabled = true;
-                btn.innerText = `⏳ 等待 ${countdown}s`;
-                state.clearConfirmTimer = setInterval(() => {
-                    countdown--;
-                    if (countdown > 0) btn.innerText = `⏳ 等待 ${countdown}s`;
-                    else {
-                        clearInterval(state.clearConfirmTimer);
-                        state.clearStep = 2;
-                        btn.disabled = false;
-                        btn.innerText = "⚠️ 確定要清空嗎？";
-                    }
-                }, 1000);
-            } else if (state.clearStep === 2) {
-                if (!requirePerm('history','歷史紀錄編輯')) { resetClearBtn(); return; }
-                openPasswordModal("🔐 請輸入管理員密碼", "清空所有歷史紀錄為高風險操作，請輸入管理密碼：", (pwd) => {
-                    if (isPwdOk(pwd, 'ADMIN')) {
-                        remove(DB_REFS.history);
-                        remove(DB_REFS.customRestaurants);
-                        clearCurrentResultUI();
-                        showToast("已清空所有歷史紀錄！");
-                        resetClearBtn();
-                        return true;
-                    }
-                    showToast("密碼錯誤，無法清空！");
-                    resetClearBtn();
-                    return false;
-                });
+        /* ==================== 清空紀錄（安全版） ====================
+           三道保險：
+           1. 要手動輸入「清空紀錄」四個字才能按
+           2. 刪除前自動寫一份備份到 historyBackups/
+           3. 餐廳清單預設不刪，要另外打勾
+        ============================================================ */
+        const CLEAR_CONFIRM_WORD = '清空紀錄';
+        const BACKUP_KEEP = 5;
+        const MAX_ROUNDS = 100;
+
+        window.clearCloudHistory = function() {
+            if (!requirePerm('history', '歷史紀錄編輯')) return;
+            if (!state.historyRounds || state.historyRounds.length === 0) {
+                showToast('目前沒有紀錄可以清空');
+                return;
             }
+            const histN = document.getElementById('clearRecHistCount');
+            const restN = document.getElementById('clearRecRestCount');
+            if (histN) histN.textContent = state.historyRounds.length;
+            if (restN) restN.textContent = (state.customRestaurants || []).length;
+            const also = document.getElementById('clearRecAlsoRest');
+            if (also) also.checked = false;
+            const inp = document.getElementById('clearRecConfirmInput');
+            if (inp) inp.value = '';
+            updateClearSubmitState();
+            document.getElementById('clearRecordsModal').style.display = 'flex';
+            renderClearBackupList();
+        };
+
+        window.closeClearRecordsModal = function() {
+            document.getElementById('clearRecordsModal').style.display = 'none';
+        };
+
+        window.updateClearSubmitState = function() {
+            const inp = document.getElementById('clearRecConfirmInput');
+            const btn = document.getElementById('clearRecSubmitBtn');
+            if (!inp || !btn) return;
+            const ok = inp.value.trim() === CLEAR_CONFIRM_WORD;
+            btn.disabled = !ok;
+            btn.textContent = ok ? '🗑️ 確定清空' : '請輸入「清空紀錄」';
+        };
+
+        /* 備份：存到 historyBackups/<timestamp>，保留最近 5 份 */
+        async function writeHistoryBackup(reason) {
+            const payload = {
+                at: Date.now(),
+                reason: reason || 'clear',
+                by: (authState.user && (authState.user.email || authState.user.uid)) || 'unknown',
+                rounds: state.historyRounds || [],
+                customRestaurants: state.customRestaurants || []
+            };
+            const key = 'bk_' + Date.now();
+            await set(ref(db, 'historyBackups/' + key), payload);
+            // 只留最近 BACKUP_KEEP 份
+            try {
+                const snap = await get(ref(db, 'historyBackups'));
+                const all = snap.val() || {};
+                const keys = Object.keys(all).sort();
+                const drop = keys.slice(0, Math.max(0, keys.length - BACKUP_KEEP));
+                for (const k of drop) await remove(ref(db, 'historyBackups/' + k));
+            } catch (e) { console.warn('備份清理略過:', e); }
+            return key;
+        }
+
+        window.doClearRecords = async function() {
+            if (!requirePerm('history', '歷史紀錄編輯')) return;
+            const inp = document.getElementById('clearRecConfirmInput');
+            if (!inp || inp.value.trim() !== CLEAR_CONFIRM_WORD) {
+                showToast('請先輸入「清空紀錄」四個字');
+                return;
+            }
+            const btn = document.getElementById('clearRecSubmitBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '備份中…'; }
+            const alsoRest = !!(document.getElementById('clearRecAlsoRest') || {}).checked;
+            try {
+                // 1. 先備份
+                await writeHistoryBackup('clear');
+                // 2. 再刪
+                await remove(DB_REFS.history);
+                if (alsoRest) await remove(DB_REFS.customRestaurants);
+                clearCurrentResultUI();
+                if (btn) btn.textContent = '✅ 已清空';
+                showToast(alsoRest ? '已清空紀錄與餐廳清單（已保留備份）' : '已清空紀錄（已保留備份，餐廳清單未動）');
+                setTimeout(() => { closeClearRecordsModal(); renderClearBackupList(); }, 900);
+            } catch (e) {
+                console.error('清空失敗:', e);
+                if (btn) { btn.disabled = false; btn.textContent = '🗑️ 重試清空'; }
+                showToast('清空失敗：' + (e && e.message ? e.message : '未知錯誤'));
+            }
+        };
+
+        window.renderClearBackupList = async function() {
+            const box = document.getElementById('clearRecBackupList');
+            if (!box) return;
+            box.textContent = '載入中…';
+            try {
+                const snap = await get(ref(db, 'historyBackups'));
+                const all = snap.val() || {};
+                const keys = Object.keys(all).sort().reverse();
+                if (!keys.length) {
+                    box.innerHTML = '<span style="color:var(--text-faint);">尚無備份</span>';
+                    return;
+                }
+                box.innerHTML = keys.map(k => {
+                    const b = all[k] || {};
+                    const n = Array.isArray(b.rounds) ? b.rounds.length : 0;
+                    const t = new Date(b.at || 0);
+                    const p = x => String(x).padStart(2, '0');
+                    const ts = `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`;
+                    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-line);">
+                        <span style="color:var(--text-mid);font-weight:800;">${ts} ・ ${n} 筆</span>
+                        <button type="button" class="action-btn btn-secondary" style="padding:4px 10px;font-size:0.74rem;min-height:32px;flex:none;"
+                                onclick="restoreHistoryBackup('${escapeJsStr(k)}')">還原</button>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = '<span style="color:var(--danger-text);">備份讀取失敗（可能是規則未開放）</span>';
+            }
+        };
+
+        window.restoreHistoryBackup = function(key) {
+            if (!requirePerm('history', '歷史紀錄編輯')) return;
+            window.showConfirm(
+                `要還原這份備份嗎？\n\n目前的紀錄會先被備份，然後被這份備份覆蓋。`,
+                async () => {
+                    try {
+                        const snap = await get(ref(db, 'historyBackups/' + key));
+                        const b = snap.val();
+                        if (!b) return showToast('找不到這份備份');
+                        await writeHistoryBackup('before-restore');
+                        const rounds = Array.isArray(b.rounds) ? b.rounds.slice(0, MAX_ROUNDS) : [];
+                        await set(DB_REFS.history, rounds);
+                        if (Array.isArray(b.customRestaurants) && b.customRestaurants.length) {
+                            await set(DB_REFS.customRestaurants, b.customRestaurants);
+                        }
+                        showToast(`已還原 ${rounds.length} 筆紀錄`);
+                        closeClearRecordsModal();
+                    } catch (e) {
+                        console.error(e);
+                        showToast('還原失敗：' + (e && e.message ? e.message : '未知錯誤'));
+                    }
+                },
+                null,
+                '🗂️ 還原備份'
+            );
         };
 
         function resetClearBtn() {
