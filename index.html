@@ -269,12 +269,6 @@
         body:not(.is-admin) #currentResultSection:has(#currentResult .empty-text) { display: none; }
 
         /* ===== 報名區 ===== */
-        .signup-card {
-            background: var(--card-bg); border: 2px solid var(--border-soft); border-radius: var(--radius);
-            padding: 14px; margin-bottom: 14px;
-        }
-        .signup-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .signup-date { font-weight: 900; color: var(--poke-blue); font-size: 0.95rem; }
         .signup-meta { font-size: 0.82rem; color: var(--text-sub); margin-top: 4px; }
         .signup-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
         .signup-btn {
@@ -284,7 +278,6 @@
         .signup-btn:active { transform: scale(0.97); }
         .signup-btn-join { background: var(--poke-red); color: var(--on-accent); }
         .signup-btn-join:hover { filter: brightness(1.06); }
-        .signup-btn-cancel { background: var(--surface-3); color: var(--text-sub); border: 1px solid var(--border-soft); }
         .signup-btn-admin { background: var(--poke-blue-light); color: var(--poke-blue); border: 1px solid var(--poke-blue-border); }
         .signup-list { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
         .signup-chip {
@@ -703,7 +696,6 @@
             padding: 16px 12px; overflow-y: auto; backdrop-filter: blur(6px);
             -webkit-backdrop-filter: blur(6px);
         }
-        #passwordModal { z-index: 3500; }
         #customConfirmModal { z-index: 4000; }
         #matchInputModal, #selectPoolModal, #editHistoryMatchModal, #vehicleModal, #rookieModal, #editModal { z-index: 2100; }
         #restaurantModal { z-index: 2600; }
@@ -851,7 +843,7 @@
         .btn-action, .action-btn, .modal-close, select, input[type="date"], input[type="time"] {
             min-height: 44px;
         }
-        .reg-del, .signup-btn.pill-mini { min-height: 34px; }
+        .reg-del { min-height: 34px; }
 
         /* 2. 輸入框 16px 避免 iOS 自動放大 */
         input, textarea, select {
@@ -1142,7 +1134,6 @@
             backdrop-filter: blur(14px);
         }
 
-
         /* ===== 版面風格選擇 ===== */
         .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
         .theme-card {
@@ -1259,7 +1250,6 @@
         </div>
         <div id="myAdminList"></div>
     </div>
-
 
     <!-- 後台管理彈窗（管理員） -->
     <div id="adminHubModal" class="modal-backdrop" style="display:none;">
@@ -1635,26 +1625,6 @@
         </div>
     </div>
 
-    <!-- 7. 驗證密碼彈窗 -->
-    <div id="passwordModal" class="modal-backdrop" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 id="passwordModalTitle">🔐 請輸入驗證密碼</h3>
-                <button type="button" class="modal-close" onclick="closePasswordModal()">✖</button>
-            </div>
-            <div id="passwordModalSubtext" style="font-size: 0.9rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px;">
-                請輸入驗證密碼以繼續：
-            </div>
-            <div class="input-group">
-                <input type="password" id="passwordModalInput" placeholder="請輸入密碼..." onkeydown="if(event.key==='Enter') submitPasswordModal()">
-            </div>
-            <div class="btn-action" style="margin-top: 14px;">
-                <button type="button" class="action-btn btn-secondary" onclick="closePasswordModal()">取消</button>
-                <button type="button" class="action-btn btn-primary" onclick="submitPasswordModal()">確認驗證</button>
-            </div>
-        </div>
-    </div>
-
     <!-- 8. 未來對戰圖鑑彈窗 -->
     <div id="upcomingBattlesModal" class="modal-backdrop" style="display: none;">
         <div class="modal-content">
@@ -1876,7 +1846,6 @@
         </div>
         <div id="currentResult"><div class="empty-text">⚡ 點擊上方按鈕開始隨機隊伍配對</div></div>
     </div>
-
 
         </div>
     </div>
@@ -2249,7 +2218,6 @@
             selectedReviewRestaurant: "",
             editingPresetId: null,
             currentInputMode: 'base',
-            activePasswordCallback: null,
             editingHistoryMatchIndex: null,
             editingRestaurantIndex: null,
             activeConfirmCallback: null,
@@ -2295,15 +2263,6 @@
                       .replace(/\$/g, '_dollar_')
                       .replace(/\[/g, '_lbracket_')
                       .replace(/\]/g, '_rbracket_');
-        }
-
-        function decodeFirebaseKey(key) {
-            if (!key) return '';
-            return key.replace(/_dot_/g, '.')
-                      .replace(/_hash_/g, '#')
-                      .replace(/_dollar_/g, '$')
-                      .replace(/_lbracket_/g, '[')
-                      .replace(/_rbracket_/g, ']');
         }
 
         function getTodayDateString() {
@@ -2398,10 +2357,6 @@
                 </span>
                 <button class="auth-btn auth-btn-out" onclick="copyMyUid()" title="點擊複製 UID">UID</button>
                 <button class="auth-btn auth-btn-out" onclick="signOutUser()">登出</button>`;
-        }
-
-        function isAdminUser() {
-            return authState.isAdmin === true;
         }
 
         async function refreshAdminFlag(user) {
@@ -2649,10 +2604,6 @@
             return e ? { key: k, ...e } : null;
         }
 
-        window.onSignupEventChange = function() {
-            renderSignup();
-        };
-
         /* 管理員：開放 / 關閉活動 */
         /* 建立活動：日期 + 餐廳 + 基本隊員 */
         let newEventMembers = new Set();
@@ -2756,30 +2707,6 @@
             } catch (e) {
                 console.error('建立活動失敗:', e);
                 showToast('建立失敗：' + (e && e.code ? e.code : '未知錯誤'));
-            }
-        };
-
-        window.openEventForSignup = async function() {
-            if (!requirePerm('activity','活動建立')) return;
-            const d = document.getElementById('eventDate');
-            const t = document.getElementById('eventTime');
-            const meal = document.getElementById('mealTime');
-            if (!d || !d.value) { showToast('請先設定活動日期'); return; }
-            const key = `${d.value}T${t && t.value ? t.value : '00:00'}`;
-            const target = getUpcomingTargetRound();
-            const restaurantName = (state.selectedRestaurantRaw || '').trim() || (target && target.restaurantName) || '';
-            try {
-                await set(ref(db, `openEvents/${key}`), {
-                    eventDate: key,
-                    restaurant: restaurantName,
-                    mealTime: meal && meal.value ? meal.value : '',
-                    openedAt: Date.now(),
-                    openedBy: (myNickname() || authState.user.displayName || 'admin')
-                });
-                showToast(`已開放 ${fmtEventKey(key)} 報名`);
-            } catch (e) {
-                console.error('開放活動失敗:', e);
-                showToast('開放失敗：' + (e && e.code ? e.code : '未知錯誤'));
             }
         };
 
@@ -3147,26 +3074,6 @@
             set(ref(db, `members/${uid}/nickname`), nick)
                 .then(() => showToast(nick ? `已對應為「${nick}」` : '已清除對應，將沿用 Google 名稱'))
                 .catch(e => { console.error('儲存暱稱失敗:', e); showToast('儲存失敗'); });
-        };
-
-        window.editMemberNickname = function(uid) {
-            const input = document.getElementById('nk_' + uid);
-            if (input) { input.focus(); input.select(); }
-        };
-
-        window.resetMemberNickname = function(uid) {
-            if (!can('nickname')) return;
-            const all = memberState.members || {};
-            const m = all[uid] || {};
-            window.showConfirm(`確定要解除「${m.nickname || m.realName || ''}」的暱稱對應嗎？`, async () => {
-                try {
-                    await set(ref(db, `members/${uid}/nickname`), '');
-                    showToast('已解除對應');
-                } catch (e) {
-                    console.error(e);
-                    showToast('解除失敗');
-                }
-            });
         };
 
         /* ==================== 成員權限管理 ==================== */
@@ -3617,16 +3524,6 @@
             });
         };
 
-        window.changeNickname = function() {
-            const sel = document.getElementById('nicknameSelect');
-            const custom = document.getElementById('nicknameCustomInput');
-            if (sel) { sel.value = ''; sel.options.length = 0; }
-            if (custom) custom.value = '';
-            const wrap = document.getElementById('nicknameCustomWrap');
-            if (wrap) wrap.style.display = 'none';
-            renderNicknameGate();
-        };
-
         /* 成員登入時自動建立一筆 members 紀錄（尚未對應暱稱） */
         async function ensureMemberRecord() {
             const u = authState.user;
@@ -3659,16 +3556,6 @@
         });
 
         /* ==================== 報名系統 ==================== */
-
-        function currentEventKey() {
-            const target = getUpcomingTargetRound();
-            const d = document.getElementById('eventDate');
-            const t = document.getElementById('eventTime');
-            let dateStr = (d && d.value) ? d.value : (target && target.eventDate ? target.eventDate.split('T')[0] : '');
-            let timeStr = (t && t.value) ? t.value : (target && target.eventDate && target.eventDate.includes('T') ? target.eventDate.split('T')[1] : '');
-            if (!dateStr) return null;
-            return `${dateStr}T${timeStr || '00:00'}`;
-        }
 
         function fmtEventKey(key) {
             if (!key) return '未定';
@@ -4137,38 +4024,6 @@
             }
         };
 
-        window.cancelMySignup = async function(eventKey) {
-            const u = authState.user;
-            if (!u) return;
-            const key = eventKey || selectedEventKey();
-            if (!key) return;
-            if (isSignupLocked(key)) {
-                showToast('報名已截止，無法取消。請聯繫管理員');
-                return;
-            }
-            window.showConfirm(
-                '取消後這個場次就不算你一份，之後想參加要重新報名。',
-                async () => {
-                    try {
-                        await remove(ref(db, `registrations/${key}/${u.uid}`));
-                        showToast('已取消報名');
-                    } catch (e) {
-                        console.error('取消報名失敗:', e);
-                        showToast('取消失敗');
-                    }
-                },
-                null,
-                '⚠️ 取消「' + fmtEventKey(key) + '」的報名？',
-                { okText: '確定取消報名', cancelText: '繼續參加', danger: true }
-            );
-        };
-
-        window.openRegAdminModal = function() {
-            if (!authState.isAdmin) { showToast('只有管理員可以查看名單'); return; }
-            document.getElementById('regAdminModal').style.display = 'flex';
-            renderRegAdminList();
-        };
-
         window.closeRegAdminModal = function() {
             document.getElementById('regAdminModal').style.display = 'none';
         };
@@ -4281,41 +4136,12 @@
             state.activeConfirmCallback = null;
         };
 
-        /* 統一密碼判斷：Google 管理員免密碼；否則比對舊密碼 */
-        /* 後台專區：非管理員一律拒絕（不再走舊密碼） */
+        /* 權限一律由 Google 帳號 + permissions 控制 */
         function requirePerm(perm, label) {
             if (can(perm)) return true;
             showToast(authState.user ? `你沒有「${label || perm}」的權限` : '請先用 Google 帳號登入');
             return false;
         }
-
-        /* 舊密碼已全面移除：權限由 Google 帳號 + permissions 控制 */
-        function isPwdOk() { return !!authState.user; }
-
-        function openPasswordModal(title, subtext, onSuccessCallback) {
-            // 不再跳密碼框，直接執行（真正的把關在各功能的 requirePerm）
-            if (typeof onSuccessCallback === 'function') {
-                try {
-                    onSuccessCallback('');
-                } catch (e) {
-                    console.error('管理操作失敗:', e);
-                }
-            }
-        }
-
-        window.closePasswordModal = function() {
-            document.getElementById('passwordModal').style.display = 'none';
-            state.activePasswordCallback = null;
-        };
-
-        window.submitPasswordModal = function() {
-            const pwdInput = document.getElementById('passwordModalInput');
-            const pwd = pwdInput.value.trim();
-            if (state.activePasswordCallback) {
-                const isValid = state.activePasswordCallback(pwd);
-                if (isValid) closePasswordModal();
-            }
-        };
 
         function copyToClipboard(text) {
             const textarea = document.createElement("textarea");
@@ -4657,24 +4483,12 @@
             if (!target) return showToast("目前沒有預訂的對戰場次可供設定！");
             if (!requirePerm('pool','場次管理')) return;
 
-            openPasswordModal(
-                "🔐 請輸入驗證密碼",
-                "請輸入驗證密碼以繼續：",
-                (pwd) => {
-                    if (isPwdOk(pwd, 'USAGE')) {
-                        const usage = getUpcomingUsageValue();
-                        document.getElementById('modalBaseMatchText').innerText = usage.base > 0 ? `${usage.base} 場` : '未設定';
-                        document.getElementById('modalBonusMatchText').innerText = usage.bonus > 0 ? `${usage.bonus} 場` : '未設定';
-                        document.getElementById('modalEncoreMatchText').innerText = usage.encore > 0 ? `${usage.encore} 場` : '未設定';
-                        document.getElementById('modalBeavoMatchText').innerText = usage.beavo > 0 ? `${usage.beavo} 場` : '未設定';
-                        document.getElementById('upcomingModal').style.display = 'flex';
-                        return true;
-                    } else {
-                        showToast("密碼錯誤，無法設定本次場次！");
-                        return false;
-                    }
-                }
-            );
+            const usage = getUpcomingUsageValue();
+            document.getElementById('modalBaseMatchText').innerText = usage.base > 0 ? `${usage.base} 場` : '未設定';
+            document.getElementById('modalBonusMatchText').innerText = usage.bonus > 0 ? `${usage.bonus} 場` : '未設定';
+            document.getElementById('modalEncoreMatchText').innerText = usage.encore > 0 ? `${usage.encore} 場` : '未設定';
+            document.getElementById('modalBeavoMatchText').innerText = usage.beavo > 0 ? `${usage.beavo} 場` : '未設定';
+            document.getElementById('upcomingModal').style.display = 'flex';
         };
 
         window.closeUpcomingModal = function() { document.getElementById('upcomingModal').style.display = 'none'; };
@@ -4901,16 +4715,9 @@
         window.deletePool = function(poolId) {
             if (!requirePerm('pool','場次管理')) return;
             if (state.matchPoolsData.pools.length <= 1) return showToast("至少需保留一個對戰場次池！");
-            openPasswordModal("🔐 請輸入管理員密碼", "刪除場次池需要管理員權限，請輸入管理密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'ADMIN')) {
-                    showConfirm("確定要刪除此場次池嗎？", () => {
-                        state.matchPoolsData.pools = state.matchPoolsData.pools.filter(p => p.id !== poolId);
-                        renderPoolListModal();
-                    });
-                    return true;
-                }
-                showToast("密碼錯誤，無法刪除場次池！");
-                return false;
+            showConfirm("確定要刪除此場次池嗎？", () => {
+                state.matchPoolsData.pools = state.matchPoolsData.pools.filter(p => p.id !== poolId);
+                renderPoolListModal();
             });
         };
 
@@ -5309,15 +5116,6 @@
             renderDrawRosterPreview(key);
         };
 
-        window.onDateInputChange = function() {
-            const dateVal = document.getElementById('eventDate').value;
-            if (!dateVal) return;
-            const day = new Date(dateVal + 'T00:00:00').getDay();
-            const timeInput = document.getElementById('eventTime');
-            if (day === 3) timeInput.value = "14:00";
-            else if (day === 6) timeInput.value = "13:00";
-        };
-
         window.onModalDateInputChange = function() {
             const dateVal = document.getElementById('editModalDate').value;
             if (!dateVal) return;
@@ -5343,15 +5141,6 @@
             else if (val) displaySpan.innerText = `📍 已貼上連結/餐廳`;
             else displaySpan.innerText = `尚未設定餐廳`;
         }
-
-        window.pasteClipboardMain = async function() {
-            try {
-                if (navigator.clipboard && navigator.clipboard.readText) {
-                    const text = await navigator.clipboard.readText();
-                    if (text) updateMainRestaurantUI(text.trim());
-                } else showToast("請授權剪貼簿讀取權限，或點擊欄位手動輸入！");
-            } catch (err) { showToast("請授權剪貼簿讀取權限，或點擊欄位手動輸入！"); }
-        };
 
         function initNameTags() {
             const container = document.getElementById('tagContainer');
@@ -5399,15 +5188,8 @@
 
         window.openTrainerManagerModal = function() {
             if (!requirePerm('trainer','登場訓練家管理')) return;
-            openPasswordModal("🔐 請輸入管理員密碼", "編輯登場訓練家為管理功能，請輸入管理密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'ADMIN')) {
-                    renderTrainerManagerList();
-                    document.getElementById('trainerModal').style.display = 'flex';
-                    return true;
-                }
-                showToast("密碼錯誤，無法編輯訓練家！");
-                return false;
-            });
+            renderTrainerManagerList();
+            document.getElementById('trainerModal').style.display = 'flex';
         };
         window.closeTrainerManagerModal = function() { document.getElementById('trainerModal').style.display = 'none'; };
 
@@ -5427,19 +5209,12 @@
 
         window.deleteTrainerPreset = function(name) {
             if (!requirePerm('trainer','登場訓練家管理')) return;
-            openPasswordModal("🔐 請輸入管理員密碼", "移除預設訓練家需要管理員權限，請輸入管理密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'ADMIN')) {
-                    showConfirm(`確定要將「${name}」從登場訓練家選項中移除嗎？`, () => {
-                        state.defaultPresetNames = state.defaultPresetNames.filter(n => n !== name);
-                        set(DB_REFS.trainerPresets, state.defaultPresetNames);
-                        initNameTags();
-                        initReviewAuthorTags();
-                        renderTrainerManagerList();
-                    });
-                    return true;
-                }
-                showToast("密碼錯誤，無法移除訓練家！");
-                return false;
+            showConfirm(`確定要將「${name}」從登場訓練家選項中移除嗎？`, () => {
+                state.defaultPresetNames = state.defaultPresetNames.filter(n => n !== name);
+                set(DB_REFS.trainerPresets, state.defaultPresetNames);
+                initNameTags();
+                initReviewAuthorTags();
+                renderTrainerManagerList();
             });
         };
 
@@ -6032,23 +5807,16 @@
 
         window.requestEditHistoryMatch = function(index) {
             if (!requirePerm('history','歷史紀錄編輯')) return;
-            openPasswordModal("🔐 請輸入密碼", "請輸入密碼以修改歷史場次：", (pwd) => {
-                if (isPwdOk(pwd, 'USAGE')) {
-                    state.editingHistoryMatchIndex = index;
-                    const round = state.historyRounds[index];
-                    const bonusMatches = (Number(round.bonusCount) || 0) + (Number(round.encoreCount) || 0) + (Number(round.beavoCount) || 0);
-                    const currentTotal = round.baseCount !== undefined ? ((Number(round.baseCount) || 0) + bonusMatches) : (Number(round.usedMatchesCount) || 0);
-                    document.getElementById('editHistoryMatchVal').value = currentTotal;
-                    document.getElementById('editHistoryMatchModal').style.display = 'flex';
-                    setTimeout(() => {
-                        const inp = document.getElementById('editHistoryMatchVal');
-                        inp.focus(); inp.select();
-                    }, 100);
-                    return true;
-                }
-                showToast("密碼錯誤，無法修改歷史場次！");
-                return false;
-            });
+            state.editingHistoryMatchIndex = index;
+            const round = state.historyRounds[index];
+            const bonusMatches = (Number(round.bonusCount) || 0) + (Number(round.encoreCount) || 0) + (Number(round.beavoCount) || 0);
+            const currentTotal = round.baseCount !== undefined ? ((Number(round.baseCount) || 0) + bonusMatches) : (Number(round.usedMatchesCount) || 0);
+            document.getElementById('editHistoryMatchVal').value = currentTotal;
+            document.getElementById('editHistoryMatchModal').style.display = 'flex';
+            setTimeout(() => {
+                const inp = document.getElementById('editHistoryMatchVal');
+                inp.focus(); inp.select();
+            }, 100);
         };
 
         window.closeEditHistoryMatchModal = function() {
@@ -6112,27 +5880,20 @@
             const round = state.historyRounds[index];
             if (!round) return;
             if (!requirePerm('history','歷史紀錄編輯')) return;
-            openPasswordModal("🔐 請輸入管理員密碼", "刪除此筆對戰紀錄需要管理員權限，請輸入管理密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'ADMIN')) {
-                    showConfirm(`確定要刪除 ${formatDateWithDay(round.eventDate)} 的這筆對戰紀錄嗎？（若已扣除場次將自動歸還回卡池）`, () => {
-                        if (round.baseCount > 0) releaseMatchPools(round.baseCount, round.baseDeductions && round.baseDeductions.length > 0 ? round.baseDeductions : round.basePoolId);
-                        if (round.bonusCount > 0) releaseMatchPools(round.bonusCount, round.bonusDeductions && round.bonusDeductions.length > 0 ? round.bonusDeductions : round.bonusPoolId);
-                        if (round.encoreCount > 0) releaseMatchPools(round.encoreCount, round.encoreDeductions && round.encoreDeductions.length > 0 ? round.encoreDeductions : round.encorePoolId);
-                        if (round.beavoCount > 0) releaseMatchPools(round.beavoCount, round.beavoDeductions && round.beavoDeductions.length > 0 ? round.beavoDeductions : round.beavoPoolId);
-                        if (round.baseCount === undefined && round.usedMatchesCount > 0) {
-                            releaseMatchPools(round.usedMatchesCount, round.basePoolId);
-                        }
-                        set(DB_REFS.matchPools, state.matchPoolsData);
-
-                        let updated = [...state.historyRounds];
-                        updated.splice(index, 1);
-                        saveHistoryWithLimit(updated);
-                        showToast("🗑️ 已刪除對戰紀錄並歸還場次點數！");
-                    });
-                    return true;
+            showConfirm(`確定要刪除 ${formatDateWithDay(round.eventDate)} 的這筆對戰紀錄嗎？（若已扣除場次將自動歸還回卡池）`, () => {
+                if (round.baseCount > 0) releaseMatchPools(round.baseCount, round.baseDeductions && round.baseDeductions.length > 0 ? round.baseDeductions : round.basePoolId);
+                if (round.bonusCount > 0) releaseMatchPools(round.bonusCount, round.bonusDeductions && round.bonusDeductions.length > 0 ? round.bonusDeductions : round.bonusPoolId);
+                if (round.encoreCount > 0) releaseMatchPools(round.encoreCount, round.encoreDeductions && round.encoreDeductions.length > 0 ? round.encoreDeductions : round.encorePoolId);
+                if (round.beavoCount > 0) releaseMatchPools(round.beavoCount, round.beavoDeductions && round.beavoDeductions.length > 0 ? round.beavoDeductions : round.beavoPoolId);
+                if (round.baseCount === undefined && round.usedMatchesCount > 0) {
+                    releaseMatchPools(round.usedMatchesCount, round.basePoolId);
                 }
-                showToast("密碼錯誤，無法刪除對戰紀錄！");
-                return false;
+                set(DB_REFS.matchPools, state.matchPoolsData);
+
+                let updated = [...state.historyRounds];
+                updated.splice(index, 1);
+                saveHistoryWithLimit(updated);
+                showToast("🗑️ 已刪除對戰紀錄並歸還場次點數！");
             });
         };
 
@@ -6140,50 +5901,36 @@
             const round = state.historyRounds[index];
             if (!round) return;
             if (!requirePerm('history','歷史紀錄編輯')) return;
-            openPasswordModal("🔐 請輸入驗證密碼", "編輯餐廳與用餐時間需要驗證權限，請輸入密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'USAGE') || isPwdOk(pwd, 'ADMIN')) {
-                    state.editingRestaurantIndex = index;
-                    document.getElementById('restaurantModalInput').value = round.restaurantName || round.restaurant || '';
-                    document.getElementById('restaurantModalMealTime').value = round.mealTime || '';
-                    renderModalRestaurantList();
-                    document.getElementById('restaurantModal').style.display = 'flex';
-                    return true;
-                }
-                showToast("密碼錯誤，無法編輯餐廳！");
-                return false;
-            });
+            state.editingRestaurantIndex = index;
+            document.getElementById('restaurantModalInput').value = round.restaurantName || round.restaurant || '';
+            document.getElementById('restaurantModalMealTime').value = round.mealTime || '';
+            renderModalRestaurantList();
+            document.getElementById('restaurantModal').style.display = 'flex';
         };
 
         window.openEditModal = function(index) {
             const round = state.historyRounds[index];
             if (!round) return;
             if (!requirePerm('history','歷史紀錄編輯')) return;
-            openPasswordModal("🔐 請輸入驗證密碼", "編輯對戰組合與日期需要驗證權限，請輸入密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'USAGE') || isPwdOk(pwd, 'ADMIN')) {
-                    state.editingIndex = index;
-                    state.editingModalData = {
-                        eventDate: round.eventDate || '',
-                        teams: JSON.parse(JSON.stringify(round.teams || [])),
-                        bye: round.bye || '',
-                        mealTime: round.mealTime || ''
-                    };
-                    if (round.eventDate && round.eventDate.includes('T')) {
-                        const parts = round.eventDate.split('T');
-                        document.getElementById('editModalDate').value = parts[0];
-                        document.getElementById('editModalTime').value = parts[1].slice(0, 5);
-                    } else {
-                        document.getElementById('editModalDate').value = round.eventDate || '';
-                        document.getElementById('editModalTime').value = '14:00';
-                    }
-                    document.getElementById('editModalMealTime').value = round.mealTime || '';
-                    initEditModalTags();
-                    renderEditModalTeams();
-                    document.getElementById('editModal').style.display = 'flex';
-                    return true;
-                }
-                showToast("密碼錯誤，無法編輯對戰紀錄！");
-                return false;
-            });
+            state.editingIndex = index;
+            state.editingModalData = {
+                eventDate: round.eventDate || '',
+                teams: JSON.parse(JSON.stringify(round.teams || [])),
+                bye: round.bye || '',
+                mealTime: round.mealTime || ''
+            };
+            if (round.eventDate && round.eventDate.includes('T')) {
+                const parts = round.eventDate.split('T');
+                document.getElementById('editModalDate').value = parts[0];
+                document.getElementById('editModalTime').value = parts[1].slice(0, 5);
+            } else {
+                document.getElementById('editModalDate').value = round.eventDate || '';
+                document.getElementById('editModalTime').value = '14:00';
+            }
+            document.getElementById('editModalMealTime').value = round.mealTime || '';
+            initEditModalTags();
+            renderEditModalTeams();
+            document.getElementById('editModal').style.display = 'flex';
         };
 
         function getAllEditModalPlayers() {
@@ -6533,13 +6280,6 @@
                 '🗂️ 還原備份'
             );
         };
-
-        function resetClearBtn() {
-            if (state.clearConfirmTimer) clearInterval(state.clearConfirmTimer);
-            state.clearStep = 0;
-            const btn = document.getElementById('btnClearCloud');
-            if (btn) { btn.disabled = false; btn.innerText = "🗑️ 清空紀錄"; }
-        }
 
         /* ==================== 10. 餐廳管理、釘選與評價專區 ==================== */
         function extractPlaceNameFromUrl(url) {
@@ -7042,20 +6782,13 @@
                 return;
             }
             if (!requirePerm('review','餐廳評價管理')) return;
-            openPasswordModal("🔐 請輸入管理員密碼", "進入評論管理模式，請輸入管理密碼：", (pwd) => {
-                if (isPwdOk(pwd)) {
-                    state.isReviewAdminMode = true;
-                    document.getElementById('btnAdminReviewToggle').innerText = '🔓 退出管理';
-                    document.getElementById('reviewAdminBadge').style.display = 'inline-block';
-                    const lb2 = document.getElementById('reviewLinkBar');
-                    if (lb2) lb2.style.display = '';
-                    if (state.selectedReviewRestaurant) renderRestaurantReviewsList(state.selectedReviewRestaurant);
-                    showToast("🛡️ 評論管理模式已啟用！");
-                    return true;
-                }
-                showToast("密碼錯誤，無法進入管理模式！");
-                return false;
-            });
+            state.isReviewAdminMode = true;
+            document.getElementById('btnAdminReviewToggle').innerText = '🔓 退出管理';
+            document.getElementById('reviewAdminBadge').style.display = 'inline-block';
+            const lb2 = document.getElementById('reviewLinkBar');
+            if (lb2) lb2.style.display = '';
+            if (state.selectedReviewRestaurant) renderRestaurantReviewsList(state.selectedReviewRestaurant);
+            showToast("🛡️ 評論管理模式已啟用！");
         };
 
         /* 是否為這則評論的作者本人 */
@@ -7138,24 +6871,6 @@
         };
 
         /* 用暱稱比對回填 uid：這家餐廳全部 */
-        window.linkAllReviewUids = function() {
-            if (!requirePerm('review', '餐廳評價管理')) return;
-            if (!state.selectedReviewRestaurant) return;
-            const encodedKey = encodeFirebaseKey(state.selectedReviewRestaurant);
-            const reviewsObj = state.restaurantReviewsData[encodedKey] || {};
-            const jobs = [];
-            Object.entries(reviewsObj).forEach(([rid, rev]) => {
-                if (rev && !rev.uid) {
-                    const uid = uidForAuthorName(rev.author);
-                    if (uid) jobs.push(update(ref(db, `restaurantReviews/${encodedKey}/${rid}`), { uid }));
-                }
-            });
-            if (!jobs.length) { showToast('沒有可綁定的舊評論'); return; }
-            Promise.all(jobs)
-                .then(() => showToast(`🔗 已綁定 ${jobs.length} 則舊評論`))
-                .catch(() => showToast('部分綁定失敗'));
-        };
-
         /* 全站回填（所有餐廳） */
         window.linkAllReviewUidsEverywhere = function() {
             if (!requirePerm('review', '餐廳評價管理')) return;
@@ -7202,16 +6917,9 @@
         window.openEditRestaurantDetailsModal = function() {
             if (!state.selectedReviewRestaurant) return;
             if (!requirePerm('review','餐廳評價管理')) return;
-            openPasswordModal("🔐 請輸入管理員密碼", "編輯餐廳名稱與連結需要管理員權限，請輸入管理密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'ADMIN')) {
-                    document.getElementById('editRestNameInput').value = state.selectedReviewRestaurant;
-                    document.getElementById('editRestUrlInput').value = getRestaurantGoogleMapUrl(state.selectedReviewRestaurant);
-                    document.getElementById('editRestaurantDetailsModal').style.display = 'flex';
-                    return true;
-                }
-                showToast("密碼錯誤，無法編輯餐廳資訊！");
-                return false;
-            });
+            document.getElementById('editRestNameInput').value = state.selectedReviewRestaurant;
+            document.getElementById('editRestUrlInput').value = getRestaurantGoogleMapUrl(state.selectedReviewRestaurant);
+            document.getElementById('editRestaurantDetailsModal').style.display = 'flex';
         };
         window.closeEditRestaurantDetailsModal = function() { document.getElementById('editRestaurantDetailsModal').style.display = 'none'; };
 
@@ -7300,16 +7008,9 @@
         window.deleteRestaurant = function(event, name) {
             if (event) event.stopPropagation();
             if (!requirePerm('review','餐廳評價管理')) return;
-            openPasswordModal("🔐 請輸入管理員密碼", "從常用選單移除餐廳需要管理員權限，請輸入管理密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'ADMIN')) {
-                    showConfirm(`確定要從餐廳選單中移除「${name}」嗎？\n（歷史對戰紀錄中的餐廳名稱不會被刪除）`, () => {
-                        hideRestaurantName(name);
-                        showToast(`已移除餐廳「${name}」`);
-                    });
-                    return true;
-                }
-                showToast("密碼錯誤，無法移除餐廳！");
-                return false;
+            showConfirm(`確定要從餐廳選單中移除「${name}」嗎？\n（歷史對戰紀錄中的餐廳名稱不會被刪除）`, () => {
+                hideRestaurantName(name);
+                showToast(`已移除餐廳「${name}」`);
             });
         };
 
