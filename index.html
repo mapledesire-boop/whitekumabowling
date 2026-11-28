@@ -1093,24 +1093,31 @@
         }
 
         /* 9. 森林炭黑 */
-        html[data-theme="forest"] {
-            --bg-color: #0F1A15; --card-bg: #17251D; --surface-2: #13201A; --surface-3: #1E2F25;
-            --text-main: #E4EFE7; --text-strong: #FFFFFF; --text-mid: #B2C8BA; --text-sub: #8AA294; --text-faint: #62796C;
-            --border-line: #26392D; --border-soft: #26392D;
-            --poke-red: #5FD08A; --poke-red-hover: #48B873; --poke-red-strong: #359C5C;
-            --poke-blue: #6FB6D9; --poke-blue-light: #142C31; --poke-blue-border: #23525C; --poke-blue-strong: #9BD6ED;
-            --poke-green: #5FD08A; --poke-green-light: #12291C;
-            --poke-yellow: #E3C878; --poke-yellow-hover: #CDB25F;
-            --poke-purple: #9E8FD1; --poke-purple-light: #201D33;
-            --ok: #5FD08A; --ok-bg: #12291C; --ok-border: #1E5136; --ok-text: #8FE8AE;
-            --warn-bg: #2B2716; --warn-border: #5C5228; --warn-text: #E3C878;
-            --danger: #E8776A; --danger-bg: #2C1714; --danger-border: #632C25; --danger-text: #F3A99F;
-            --orange: #D9A05F; --orange-bg: #2B2115; --orange-border: #5F4725; --orange-text: #EFC48F;
-            --pink: #D98FB0; --pink-bg: #2B1A22; --pink-border: #5F2F42; --pink-text: #F0B6CE;
+        html[data-theme="pinetree"] {
+            --bg-color: #0C1512; --card-bg: #16241D; --surface-2: #111D18; --surface-3: #1E3128;
+            --text-main: #F0F7F2; --text-strong: #FFFFFF; --text-mid: #C8DCD0; --text-sub: #A8C0B4; --text-faint: #8CA69A;
+            --border-line: #2C4234; --border-soft: #2C4234;
+            --poke-red: #6FE39A; --poke-red-hover: #52CE84; --poke-red-strong: #3CB76B;
+            --poke-blue: #7FCBE8; --poke-blue-light: #16323A; --poke-blue-border: #2A6272; --poke-blue-strong: #B2E6F7;
+            --poke-green: #6FE39A; --poke-green-light: #143022;
+            --poke-yellow: #F2DC93; --poke-yellow-hover: #DCC470;
+            --poke-purple: #B3A6E6; --poke-purple-light: #262238;
+            --ok: #6FE39A; --ok-bg: #143022; --ok-border: #276B45; --ok-text: #9CF0B8;
+            --warn-bg: #322D18; --warn-border: #6E6230; --warn-text: #F2DC93;
+            --danger: #F58E80; --danger-bg: #331914; --danger-border: #74352C; --danger-text: #FFC0B6;
+            --orange: #E8B274; --orange-bg: #332618; --orange-border: #6E522B; --orange-text: #FFD9A8;
+            --pink: #E8A5C0; --pink-bg: #331E26; --pink-border: #74374E; --pink-text: #FFC9DC;
             --radius: 14px; --radius-lg: 20px;
-            --shadow-poke: 0 0 0 1px rgba(95,208,138,0.06), 0 12px 30px -12px rgba(0,0,0,0.75);
-            --shadow-accent: 0 8px 22px rgba(95,208,138,0.28);
+            --shadow-poke: 0 0 0 1px rgba(111,227,154,0.07), 0 12px 30px -12px rgba(0,0,0,0.8);
+            --shadow-accent: 0 8px 22px rgba(111,227,154,0.3);
         }
+        /* 松林晨霧：總場次條改用低飽和深綠漸層，避免亮色底配黃字看不清 */
+        html[data-theme="pinetree"] .top-summary-bar {
+            background: linear-gradient(135deg, #1B3D2C 0%, #2A5142 100%);
+            border-color: rgba(255,255,255,0.14);
+        }
+        html[data-theme="pinetree"] .top-summary-total { color: #F2DC93; text-shadow: 0 2px 6px rgba(0,0,0,0.45); }
+        html[data-theme="pinetree"] .top-summary-item { background: rgba(255,255,255,0.16); }
 
         /* 10. 微光柔霧 */
         html[data-theme="mist"] {
@@ -2811,13 +2818,17 @@
           { id:'mono',    name:'極簡黑白', desc:'零裝飾，純粹俐落', sw:['#111111','#444444','#8A8A8A','#FAFAFA','#111111'] },
           { id:'esports', name:'電子競技', desc:'高對比霓虹，硬派', sw:['#FF2E63','#00E5FF','#B14BFF','#12121C','#1B1B2B'] },
           { id:'milktea', name:'暖陽奶茶', desc:'大地色系，放鬆耐看', sw:['#C08457','#E3B04B','#A987A0','#FBF6F0','#3D2E22'] },
-          { id:'forest',  name:'森林炭黑', desc:'深綠沉穩，護眼', sw:['#5FD08A','#6FB6D9','#E3C878','#0F1A15','#17251D'] },
+          { id:'pinetree', name:'松林晨霧', desc:'深綠高對比，字清楚', sw:['#6FE39A','#7FCBE8','#F2DC93','#0C1512','#16241D'] },
           { id:'mist',    name:'微光柔霧', desc:'霧面玻璃感，柔和', sw:['#6B7BF7','#9B7BF0','#F4C95D','#F2F4F8','#1B2436'] }
         ];
         const THEME_KEY = 'theme';
 
+        /* 舊主題 id 對照（forest 已由 pinetree 取代） */
+        const THEME_ALIAS = { forest: 'pinetree' };
+
         function applyTheme(id) {
-            const valid = THEMES.some(t => t.id === id) ? id : 'classic';
+            const mapped = THEME_ALIAS[id] || id;
+            const valid = THEMES.some(t => t.id === mapped) ? mapped : 'classic';
             document.documentElement.setAttribute('data-theme', valid);
             try { localStorage.setItem('bw-theme', valid); } catch(e) {}
             return valid;
