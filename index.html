@@ -22,13 +22,14 @@
             --bg-color: #F8FAFC;
             --card-bg: #FFFFFF;
             --on-accent: #FFFFFF;
+            --on-text-main: #FFFFFF;
             --surface-2: #F8FAFC;
             --surface-3: #F1F5F9;
             --text-main: #0F172A;
             --text-strong: #1E293B;
             --text-mid: #475569;
-            --text-sub: #64748B;
-            --text-faint: #94A3B8;
+            --text-sub: #627288;
+            --text-faint: #6B7584;
             --border-line: #E2E8F0;
             --border-soft: #E5E7EB;
             --radius: 16px;
@@ -36,18 +37,19 @@
             --radius-sm: 16px;
 
             /* ---- 品牌強調色 ---- */
-            --poke-red: #FF4757;
-            --poke-red-hover: #EE3545;
-            --poke-red-strong: #E03343;
+            --poke-red-text: #D63C49;
+            --poke-red: #D63C49;
+            --poke-red-hover: #C53743;
+            --poke-red-strong: #B4323D;
             --poke-yellow: #FFCB05;
             --poke-yellow-hover: #EAB208;
-            --poke-blue: #2A75BB;
+            --poke-blue: #2973B7;
             --poke-blue-light: #EEF6FF;
             --poke-blue-border: #BFDBFE;
             --poke-blue-strong: #1D588F;
-            --poke-purple: #8B5CF6;
+            --poke-purple: #7E54DF;
             --poke-purple-light: #F5F3FF;
-            --poke-green: #10B981;
+            --poke-green: #0E815B;
             --poke-green-light: #ECFDF5;
             --line-green: #06C755;
 
@@ -205,7 +207,7 @@
             padding: 6px 12px; font-size: 0.78rem; font-weight: 800; color: var(--text-sub); cursor: pointer;
             font-family: inherit;
         }
-        .mode-btn.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-accent); }
+        .mode-btn.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-text-main); }
         .mode-btn.on.auto { border-color: var(--ok-text); background: var(--ok-text); }
 
         /* ===== 建立活動表單 ===== */
@@ -215,7 +217,7 @@
             border: 1.5px solid var(--border-soft); border-radius: 999px; background: var(--card-bg);
             padding: 6px 11px; font-size: 0.78rem; font-weight: 700; color: var(--text-mid); cursor: pointer;
         }
-        .evt-chip.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-accent); }
+        .evt-chip.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-text-main); }
         .signup-chip.base { border-color: var(--border-soft); background: var(--surface-3); color: var(--text-sub); }
 
         /* ===== 權限勾選列 ===== */
@@ -233,7 +235,7 @@
             background: var(--surface-2); cursor: pointer; user-select: none;
         }
         .perm-check input { margin: 0; accent-color: var(--text-main); }
-        .perm-check.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-accent); }
+        .perm-check.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-text-main); }
         .perm-check.on input { accent-color: var(--poke-red); }
 
         /* ===== 後台管理清單 ===== */
@@ -499,13 +501,14 @@
         .header-img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
         .header-title { font-size: 1.3rem; font-weight: 900; color: var(--text-strong); margin: 0; letter-spacing: 0.5px; }
         .subtitle { 
-            font-size: 0.82rem; color: var(--poke-red); margin-top: 6px; font-weight: 800;
+            font-size: 0.82rem; color: var(--poke-red-text); margin-top: 6px; font-weight: 800;
             display: flex; align-items: center; justify-content: center; gap: 4px; opacity: 0.95;
         }
 
         .top-summary-bar {
-            background: linear-gradient(135deg, var(--poke-blue) 0%, var(--poke-purple) 100%);
-            color: var(--on-accent); border-radius: var(--radius-sm); padding: 12px 14px;
+            /* 漸層底色固定用深色，確保黃字（總場次）永遠看得清 */
+            background: linear-gradient(135deg, #1E3A5F 0%, #2D2456 100%);
+            color: #FFFFFF; border-radius: var(--radius-sm); padding: 12px 14px;
             margin-bottom: 12px; font-weight: 800; font-size: 0.88rem;
             box-shadow: 0 8px 20px rgba(42, 117, 187, 0.2);
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -925,11 +928,11 @@
 
         /* 1. 深夜霓虹 */
         html[data-theme="neon"] {
-            --bg-color: #0B1020; --card-bg: #151B30; --surface-2: #101728; --surface-3: #1B2440;
-            --on-accent: #FFFFFF;
-            --text-main: #E8ECFF; --text-strong: #FFFFFF; --text-mid: #B9C2E0; --text-sub: #8A94B8; --text-faint: #636C8C;
+            --bg-color: #0B1020; --card-bg: #151B30; --on-text-main: #0B0B0B; --surface-2: #101728; --surface-3: #1B2440;
+            --on-accent: #0B0B0B;
+            --text-main: #E8ECFF; --text-strong: #FFFFFF; --text-mid: #B9C2E0; --text-sub: #8A94B8; --text-faint: #7C849E;
             --border-line: #26304F; --border-soft: #26304F;
-            --poke-red: #FF3D71; --poke-red-hover: #E52B5E; --poke-red-strong: #C21F4C;
+            --poke-red: #FF3D71; --poke-red-text: #FF3D71; --poke-red-hover: #E52B5E; --poke-red-strong: #C21F4C;
             --poke-blue: #4DA3FF; --poke-blue-light: #16233D; --poke-blue-border: #2B4570; --poke-blue-strong: #7CC0FF;
             --poke-green: #2DD4BF; --poke-green-light: #10302E;
             --poke-yellow: #FFD166; --poke-yellow-hover: #E5B94F;
@@ -949,14 +952,14 @@
 
         /* 2. 抹茶和風 */
         html[data-theme="matcha"] {
-            --bg-color: #F4F7EF; --card-bg: #FFFEFB; --surface-2: #F4F7EF; --surface-3: #E8EFE0;
-            --text-main: #22301F; --text-strong: #16220F; --text-mid: #46543F; --text-sub: #6C7A63; --text-faint: #97A48D;
+            --bg-color: #F4F7EF; --card-bg: #FFFEFB; --on-text-main: #FFFFFF; --on-accent: #FFFFFF; --surface-2: #F4F7EF; --surface-3: #E8EFE0;
+            --text-main: #22301F; --text-strong: #16220F; --text-mid: #46543F; --text-sub: #626F5A; --text-faint: #6A7363;
             --border-line: #DDE5D3; --border-soft: #DDE5D3;
-            --poke-red: #7BA05B; --poke-red-hover: #668A48; --poke-red-strong: #557A3A;
-            --poke-blue: #6D8B74; --poke-blue-light: #EEF3E7; --poke-blue-border: #C9D8B8; --poke-blue-strong: #4F6A52;
-            --poke-green: #6B9B4E; --poke-green-light: #EDF4E3;
+            --poke-red: #607D47; --poke-red-text: #607C48; --poke-red-hover: #587341; --poke-red-strong: #51693C;
+            --poke-blue: #5B7461; --poke-blue-light: #EEF3E7; --poke-blue-border: #C9D8B8; --poke-blue-strong: #4F6A52;
+            --poke-green: #54783E; --poke-green-light: #EDF4E3;
             --poke-yellow: #D9B96E; --poke-yellow-hover: #C4A458;
-            --poke-purple: #8C9A6B; --poke-purple-light: #EFF3E5;
+            --poke-purple: #687250; --poke-purple-light: #EFF3E5;
             --ok: #6B9B4E; --ok-bg: #EDF4E3; --ok-border: #C9DCB2; --ok-text: #4E7233;
             --warn-bg: #FBF5E2; --warn-border: #E8D69F; --warn-text: #8A6B21;
             --danger: #C0653F; --danger-bg: #FBEEE8; --danger-border: #E6BBA9; --danger-text: #93472A;
@@ -970,12 +973,12 @@
 
         /* 3. 昭和復古 */
         html[data-theme="retro"] {
-            --bg-color: #F3E9D2; --card-bg: #FCF6E7; --surface-2: #F3E9D2; --surface-3: #EBDFC3;
-            --text-main: #3B2A1A; --text-strong: #2A1C0F; --text-mid: #6B5236; --text-sub: #8A6E4C; --text-faint: #A99070;
+            --bg-color: #F3E9D2; --card-bg: #FCF6E7; --on-text-main: #FFFFFF; --on-accent: #FFFFFF; --surface-2: #F3E9D2; --surface-3: #EBDFC3;
+            --text-main: #3B2A1A; --text-strong: #2A1C0F; --text-mid: #5F4931; --text-sub: #786043; --text-faint: #766550;
             --border-line: #DECBA8; --border-soft: #DECBA8;
             --poke-red: #C1442E; --poke-red-hover: #A83724; --poke-red-strong: #8E2C1C;
             --poke-blue: #2F6B7A; --poke-blue-light: #E3EDE8; --poke-blue-border: #B9D2CD; --poke-blue-strong: #1F4B57;
-            --poke-green: #5D7A47; --poke-green-light: #EAF0DE;
+            --poke-green: #587343; --poke-green-light: #EAF0DE;
             --poke-yellow: #E0A32E; --poke-yellow-hover: #C78C1F;
             --poke-purple: #7A5C8E; --poke-purple-light: #EFE6F0;
             --ok: #5D7A47; --ok-bg: #EAF0DE; --ok-border: #C6D5AF; --ok-text: #445C31;
@@ -990,16 +993,16 @@
 
         /* 4. 海洋微光 */
         html[data-theme="ocean"] {
-            --bg-color: #EAF6F8; --card-bg: #FFFFFF; --surface-2: #EAF6F8; --surface-3: #DCEEF2;
-            --text-main: #0C2F3A; --text-strong: #07242D; --text-mid: #33606E; --text-sub: #5A8494; --text-faint: #86A9B6;
+            --bg-color: #EAF6F8; --card-bg: #FFFFFF; --on-text-main: #FFFFFF; --on-accent: #FFFFFF; --surface-2: #EAF6F8; --surface-3: #DCEEF2;
+            --text-main: #0C2F3A; --text-strong: #07242D; --text-mid: #2F5864; --text-sub: #4C6E7B; --text-faint: #5C737C;
             --border-line: #CDE5EB; --border-soft: #CDE5EB;
-            --poke-red: #0E9AA7; --poke-red-hover: #0B848F; --poke-red-strong: #086C76;
+            --poke-red: #0C818C; --poke-red-text: #0E838E; --poke-red-hover: #0B7781; --poke-red-strong: #0A6C76;
             --poke-blue: #1E6F9F; --poke-blue-light: #E2F2F8; --poke-blue-border: #B7DDEB; --poke-blue-strong: #125274;
-            --poke-green: #17A673; --poke-green-light: #E3F6EF;
+            --poke-green: #147E58; --poke-green-light: #E3F6EF;
             --poke-yellow: #FFC94D; --poke-yellow-hover: #E8B336;
-            --poke-purple: #4C8DA6; --poke-purple-light: #E8F2F6;
+            --poke-purple: #3F7387; --poke-purple-light: #E8F2F6;
             --ok: #17A673; --ok-bg: #E3F6EF; --ok-border: #A9DCC8; --ok-text: #0E7A54;
-            --warn-bg: #FFF8E5; --warn-border: #F0DCA8; --warn-text: #96712A;
+            --warn-bg: #FFF8E5; --warn-border: #F0DCA8; --warn-text: #906D29;
             --danger: #E05A5A; --danger-bg: #FDEDED; --danger-border: #F2BEBE; --danger-text: #A63B3B;
             --orange: #E8813F; --orange-bg: #FDF0E6; --orange-border: #F0C6A5; --orange-text: #A85A25;
             --pink: #E77A9E; --pink-bg: #FDECF2; --pink-border: #F3C2D3; --pink-text: #B3496C;
@@ -1010,18 +1013,18 @@
 
         /* 5. 櫻花物語 */
         html[data-theme="sakura"] {
-            --bg-color: #FDF4F6; --card-bg: #FFFFFF; --surface-2: #FDF4F6; --surface-3: #FAE7EC;
-            --text-main: #3A2430; --text-strong: #2A1824; --text-mid: #704A5E; --text-sub: #9A6F85; --text-faint: #C0A0B0;
+            --bg-color: #FDF4F6; --card-bg: #FFFFFF; --on-text-main: #FFFFFF; --on-accent: #FFFFFF; --surface-2: #FDF4F6; --surface-3: #FAE7EC;
+            --text-main: #3A2430; --text-strong: #2A1824; --text-mid: #6E495C; --text-sub: #866174; --text-faint: #7F6A75;
             --border-line: #F3DCE3; --border-soft: #F3DCE3;
-            --poke-red: #E56A97; --poke-red-hover: #D2547F; --poke-red-strong: #B8406A;
-            --poke-blue: #8C7BC7; --poke-blue-light: #F2EFFB; --poke-blue-border: #DAD3F0; --poke-blue-strong: #6554A5;
-            --poke-green: #52B788; --poke-green-light: #E8F6EF;
+            --poke-red: #B75579; --poke-red-text: #B55578; --poke-red-hover: #A84E6F; --poke-red-strong: #9A4766;
+            --poke-blue: #7265A1; --poke-blue-light: #F2EFFB; --poke-blue-border: #DAD3F0; --poke-blue-strong: #6554A5;
+            --poke-green: #38795B; --poke-green-light: #E8F6EF;
             --poke-yellow: #F7C948; --poke-yellow-hover: #E0B232;
-            --poke-purple: #B47BD6; --poke-purple-light: #F7EFFB;
-            --ok: #52B788; --ok-bg: #E8F6EF; --ok-border: #B6E0CB; --ok-text: #35835F;
-            --warn-bg: #FFF8E8; --warn-border: #F2E0B0; --warn-text: #9C7729;
+            --poke-purple: #855C9D; --poke-purple-light: #F7EFFB;
+            --ok: #52B788; --ok-bg: #E8F6EF; --ok-border: #B6E0CB; --ok-text: #327C5A;
+            --warn-bg: #FFF8E8; --warn-border: #F2E0B0; --warn-text: #8E6C26;
             --danger: #E0627E; --danger-bg: #FDECF0; --danger-border: #F3C0CC; --danger-text: #A8405A;
-            --orange: #EE9A63; --orange-bg: #FDF1E9; --orange-border: #F2CCB0; --orange-text: #AC6334;
+            --orange: #EE9A63; --orange-bg: #FDF1E9; --orange-border: #F2CCB0; --orange-text: #A25E32;
             --pink: #E56A97; --pink-bg: #FDF0F4; --pink-border: #F5CBD9; --pink-text: #B8406A;
             --radius: 22px; --radius-lg: 28px;
             --shadow-poke: 0 10px 28px -12px rgba(229,106,151,0.35);
@@ -1033,13 +1036,13 @@
 
         /* 6. 極簡黑白 */
         html[data-theme="mono"] {
-            --bg-color: #FAFAFA; --card-bg: #FFFFFF; --surface-2: #FAFAFA; --surface-3: #F0F0F0;
-            --text-main: #111111; --text-strong: #000000; --text-mid: #3D3D3D; --text-sub: #6E6E6E; --text-faint: #9E9E9E;
+            --bg-color: #FAFAFA; --card-bg: #FFFFFF; --on-text-main: #FFFFFF; --on-accent: #FFFFFF; --surface-2: #FAFAFA; --surface-3: #F0F0F0;
+            --text-main: #111111; --text-strong: #000000; --text-mid: #3D3D3D; --text-sub: #6E6E6E; --text-faint: #727272;
             --border-line: #E3E3E3; --border-soft: #D6D6D6;
             --poke-red: #111111; --poke-red-hover: #000000; --poke-red-strong: #000000;
             --poke-blue: #444444; --poke-blue-light: #F4F4F4; --poke-blue-border: #D6D6D6; --poke-blue-strong: #111111;
             --poke-green: #2F6F4F; --poke-green-light: #F0F4F1;
-            --poke-yellow: #8A8A8A; --poke-yellow-hover: #6E6E6E;
+            --poke-yellow: #F5E6A8; --poke-yellow-hover: #6E6E6E;
             --poke-purple: #555555; --poke-purple-light: #F4F4F4;
             --ok: #2F6F4F; --ok-bg: #F0F4F1; --ok-border: #CFDDD4; --ok-text: #275C42;
             --warn-bg: #F5F3EC; --warn-border: #DDD6C2; --warn-text: #6B6141;
@@ -1053,14 +1056,14 @@
 
         /* 7. 電子競技 */
         html[data-theme="esports"] {
-            --bg-color: #12121C; --card-bg: #1B1B2B; --surface-2: #16161F; --surface-3: #232338;
-            --text-main: #E9E9F5; --text-strong: #FFFFFF; --text-mid: #B6B6CE; --text-sub: #8A8AA8; --text-faint: #64647E;
+            --bg-color: #12121C; --card-bg: #1B1B2B; --on-text-main: #0B0B0B; --on-accent: #0B0B0B; --surface-2: #16161F; --surface-3: #232338;
+            --text-main: #E9E9F5; --text-strong: #FFFFFF; --text-mid: #B6B6CE; --text-sub: #8A8AA8; --text-faint: #838398;
             --border-line: #2E2E48; --border-soft: #2E2E48;
-            --poke-red: #FF2E63; --poke-red-hover: #E01E50; --poke-red-strong: #B81540;
+            --poke-red: #FF2E63; --poke-red-text: #FF2E63; --poke-red-hover: #E01E50; --poke-red-strong: #B81540;
             --poke-blue: #00E5FF; --poke-blue-light: #102833; --poke-blue-border: #1C5570; --poke-blue-strong: #7CF0FF;
             --poke-green: #2AE08A; --poke-green-light: #0F2E22;
             --poke-yellow: #FFE066; --poke-yellow-hover: #EBCB4C;
-            --poke-purple: #B14BFF; --poke-purple-light: #241438;
+            --poke-purple: #B452FF; --poke-purple-light: #241438;
             --ok: #2AE08A; --ok-bg: #0F2E22; --ok-border: #1C5C42; --ok-text: #7CF0B8;
             --warn-bg: #332B0F; --warn-border: #6B5A18; --warn-text: #FFE066;
             --danger: #FF4D6D; --danger-bg: #33121B; --danger-border: #75243A; --danger-text: #FF9AB0;
@@ -1074,16 +1077,16 @@
 
         /* 8. 暖陽奶茶 */
         html[data-theme="milktea"] {
-            --bg-color: #FBF6F0; --card-bg: #FFFFFF; --surface-2: #FBF6F0; --surface-3: #F5EAE0;
-            --text-main: #3D2E22; --text-strong: #2B1F16; --text-mid: #6E5744; --text-sub: #93785F; --text-faint: #B9A28C;
+            --bg-color: #FBF6F0; --card-bg: #FFFFFF; --on-text-main: #FFFFFF; --on-accent: #FFFFFF; --surface-2: #FBF6F0; --surface-3: #F5EAE0;
+            --text-main: #3D2E22; --text-strong: #2B1F16; --text-mid: #644F3E; --text-sub: #806953; --text-faint: #7E6F60;
             --border-line: #EEDFCF; --border-soft: #EEDFCF;
-            --poke-red: #C08457; --poke-red-hover: #A96F45; --poke-red-strong: #8E5A34;
-            --poke-blue: #8E9C6E; --poke-blue-light: #F1F3E9; --poke-blue-border: #D8DEC4; --poke-blue-strong: #6B7852;
-            --poke-green: #7A9A4E; --poke-green-light: #EEF4E3;
+            --poke-red: #9D6C47; --poke-red-text: #9C6C48; --poke-red-hover: #906341; --poke-red-strong: #845B3C;
+            --poke-blue: #677150; --poke-blue-light: #F1F3E9; --poke-blue-border: #D8DEC4; --poke-blue-strong: #6B7852;
+            --poke-green: #5D753D; --poke-green-light: #EEF4E3;
             --poke-yellow: #E3B04B; --poke-yellow-hover: #CB9A37;
-            --poke-purple: #A987A0; --poke-purple-light: #F6EFF4;
-            --ok: #7A9A4E; --ok-bg: #EEF4E3; --ok-border: #CEDCB0; --ok-text: #5C7A34;
-            --warn-bg: #FBF0DC; --warn-border: #EBD1A4; --warn-text: #8C6A24;
+            --poke-purple: #7D6476; --poke-purple-light: #F6EFF4;
+            --ok: #7A9A4E; --ok-bg: #EEF4E3; --ok-border: #CEDCB0; --ok-text: #597632;
+            --warn-bg: #FBF0DC; --warn-border: #EBD1A4; --warn-text: #896824;
             --danger: #C25E4A; --danger-bg: #FBEBE7; --danger-border: #E8BCB0; --danger-text: #96412F;
             --orange: #CE8340; --orange-bg: #FBEEE0; --orange-border: #EBC5A2; --orange-text: #9E5B24;
             --pink: #C97F86; --pink-bg: #FAECEC; --pink-border: #E8C0C2; --pink-text: #9A525A;
@@ -1094,10 +1097,10 @@
 
         /* 9. 森林炭黑 */
         html[data-theme="pinetree"] {
-            --bg-color: #0C1512; --card-bg: #16241D; --surface-2: #111D18; --surface-3: #1E3128;
+            --bg-color: #0C1512; --card-bg: #16241D; --on-text-main: #0B0B0B; --on-accent: #0B0B0B; --surface-2: #111D18; --surface-3: #1E3128;
             --text-main: #F0F7F2; --text-strong: #FFFFFF; --text-mid: #C8DCD0; --text-sub: #A8C0B4; --text-faint: #8CA69A;
             --border-line: #2C4234; --border-soft: #2C4234;
-            --poke-red: #6FE39A; --poke-red-hover: #52CE84; --poke-red-strong: #3CB76B;
+            --poke-red: #6FE39A; --poke-red-text: #6FE39A; --poke-red-hover: #52CE84; --poke-red-strong: #3CB76B;
             --poke-blue: #7FCBE8; --poke-blue-light: #16323A; --poke-blue-border: #2A6272; --poke-blue-strong: #B2E6F7;
             --poke-green: #6FE39A; --poke-green-light: #143022;
             --poke-yellow: #F2DC93; --poke-yellow-hover: #DCC470;
@@ -1111,29 +1114,22 @@
             --shadow-poke: 0 0 0 1px rgba(111,227,154,0.07), 0 12px 30px -12px rgba(0,0,0,0.8);
             --shadow-accent: 0 8px 22px rgba(111,227,154,0.3);
         }
-        /* 松林晨霧：總場次條改用低飽和深綠漸層，避免亮色底配黃字看不清 */
-        html[data-theme="pinetree"] .top-summary-bar {
-            background: linear-gradient(135deg, #1B3D2C 0%, #2A5142 100%);
-            border-color: rgba(255,255,255,0.14);
-        }
-        html[data-theme="pinetree"] .top-summary-total { color: #F2DC93; text-shadow: 0 2px 6px rgba(0,0,0,0.45); }
-        html[data-theme="pinetree"] .top-summary-item { background: rgba(255,255,255,0.16); }
 
         /* 10. 微光柔霧 */
         html[data-theme="mist"] {
-            --bg-color: #F2F4F8; --card-bg: rgba(255,255,255,0.78); --surface-2: #EEF1F6; --surface-3: #E6EAF2;
-            --text-main: #1B2436; --text-strong: #101827; --text-mid: #47546B; --text-sub: #6B788F; --text-faint: #97A2B5;
+            --bg-color: #F2F4F8; --card-bg: rgba(255,255,255,0.78); --on-text-main: #FFFFFF; --on-accent: #FFFFFF; --surface-2: #EEF1F6; --surface-3: #E6EAF2;
+            --text-main: #1B2436; --text-strong: #101827; --text-mid: #465369; --text-sub: #5F6B7F; --text-faint: #676F7B;
             --border-line: #DDE3EC; --border-soft: #DDE3EC;
-            --poke-red: #6B7BF7; --poke-red-hover: #5566E0; --poke-red-strong: #4153C4;
-            --poke-blue: #5B8DEF; --poke-blue-light: #EEF2FE; --poke-blue-border: #CBD8FA; --poke-blue-strong: #3A63C0;
-            --poke-green: #4FB98A; --poke-green-light: #EBF6F1;
+            --poke-red: #5E6CD9; --poke-red-text: #5E6BD6; --poke-red-hover: #5663C8; --poke-red-strong: #4F5BB6;
+            --poke-blue: #466BB4; --poke-blue-light: #EEF2FE; --poke-blue-border: #CBD8FA; --poke-blue-strong: #3A63C0;
+            --poke-green: #377A5C; --poke-green-light: #EBF6F1;
             --poke-yellow: #F4C95D; --poke-yellow-hover: #DFB344;
-            --poke-purple: #9B7BF0; --poke-purple-light: #F3EFFE;
-            --ok: #4FB98A; --ok-bg: #EBF6F1; --ok-border: #BFE3D3; --ok-text: #33815C;
+            --poke-purple: #765EB4; --poke-purple-light: #F3EFFE;
+            --ok: #4FB98A; --ok-bg: #EBF6F1; --ok-border: #BFE3D3; --ok-text: #317C59;
             --warn-bg: #FFF6E3; --warn-border: #EDD9A8; --warn-text: #8C6C22;
             --danger: #E06767; --danger-bg: #FCEEEE; --danger-border: #F0C6C6; --danger-text: #A84444;
-            --orange: #E79455; --orange-bg: #FCF0E7; --orange-border: #EEC9A9; --orange-text: #A46B2C;
-            --pink: #E183A8; --pink-bg: #FBEEF3; --pink-border: #EFC8D8; --pink-text: #AE4F76;
+            --orange: #E79455; --orange-bg: #FCF0E7; --orange-border: #EEC9A9; --orange-text: #986329;
+            --pink: #E183A8; --pink-bg: #FBEEF3; --pink-border: #EFC8D8; --pink-text: #AB4E74;
             --radius: 24px; --radius-lg: 32px;
             --shadow-poke: 0 14px 40px -18px rgba(50,70,110,0.30);
             --shadow-accent: 0 10px 26px rgba(107,123,247,0.28);
@@ -4030,7 +4026,7 @@
             const nick = myNickname();
             const mapped = nicknameIsMapped();
             const meLine = (nick && !mapped)
-                ? `<span class="signup-meta">你的暱稱：<b style="color:var(--poke-red);">${escapeHtml(nick)}</b><span style="color:var(--text-faint);font-size:0.72rem;">（尚未對應名單）</span></span>`
+                ? `<span class="signup-meta">你的暱稱：<b style="color:var(--poke-red-text);">${escapeHtml(nick)}</b><span style="color:var(--text-faint);font-size:0.72rem;">（尚未對應名單）</span></span>`
                 : '';
 
             const deadlineBox = dlText
@@ -6690,7 +6686,7 @@
             }
             const nick = myNickname() || '匿名';
             const mapped = nicknameIsMapped();
-            el.innerHTML = `<b style="color:var(--poke-red);">${escapeHtml(nick)}</b>`
+            el.innerHTML = `<b style="color:var(--poke-red-text);">${escapeHtml(nick)}</b>`
                 + (mapped ? '' : '<span style="color:var(--text-faint);font-size:0.72rem;">（管理員尚未對應暱稱）</span>');
             const btn = document.getElementById('reviewLoginBtn');
             if (btn) btn.style.display = 'none';
