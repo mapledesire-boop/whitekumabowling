@@ -1740,8 +1740,8 @@
                 <div class="input-group" style="margin-bottom:10px;">
                     <label>📅 活動日期與時間</label>
                     <div style="display:flex;gap:8px;">
-                        <input type="date" id="newEventDate" style="flex:1.2;">
-                        <input type="time" id="newEventTime" value="13:00" style="flex:0.8;">
+                        <input type="date" id="newEventDate" style="flex:1.2;" onchange="onNewEventDateChange()">
+                        <input type="time" id="newEventTime" value="13:00" style="flex:0.8;" onchange="onNewEventDateChange()">
                     </div>
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
@@ -2661,6 +2661,68 @@
             else { newEventMembers.add(n); el.classList.add('on'); }
         };
 
+        /* ===== 建立活動的預設值：下一個週三 14:00 ／ 下一個週六 13:00（取較近者） ===== */
+        function pad2(n) { return String(n).padStart(2, '0'); }
+        function toDateVal(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+        function toTimeVal(d) { return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+        function toDateTimeVal(d) { return `${toDateVal(d)}T${toTimeVal(d)}`; }
+
+        /* 取下一個指定星期幾的時間；若今天就是該星期且時間還沒到，就用今天 */
+        function upcomingWeekday(targetDow, hour, minute) {
+            const now = new Date();
+            const cand = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0, 0);
+            let add = (targetDow - cand.getDay() + 7) % 7;
+            if (add === 0 && cand.getTime() <= now.getTime() + 30 * 60 * 1000) add = 7;
+            cand.setDate(cand.getDate() + add);
+            return cand;
+        }
+
+        window.applyEventFormDefaults = function(force) {
+            const dEl = document.getElementById('newEventDate');
+            const tEl = document.getElementById('newEventTime');
+            const dlEl = document.getElementById('newEventDrawDeadline');
+            if (!dEl || !tEl) return;
+
+            if (force || !dEl.value) {
+                const wed = upcomingWeekday(3, 14, 0);   /* 週三 14:00 */
+                const sat = upcomingWeekday(6, 13, 0);   /* 週六 13:00 */
+                const pick = wed.getTime() <= sat.getTime() ? wed : sat;
+                dEl.value = toDateVal(pick);
+                tEl.value = toTimeVal(pick);
+            }
+            if (force || !dlEl || !dlEl.value) {
+                if (!dlEl) return;
+                dlEl.value = toDateTimeVal(defaultDeadlineFor(dEl.value, tEl.value));
+            }
+        };
+
+        /* 截止 = 今天 + 3 天 21:00；若超過活動時間，往前挪到活動前一天 21:00 */
+        function defaultDeadlineFor(dateStr, timeStr) {
+            const now = new Date();
+            const evt = new Date(`${dateStr}T${timeStr || '13:00'}`);
+            let dl = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 21, 0, 0, 0);
+            if (!isNaN(evt.getTime()) && dl.getTime() >= evt.getTime()) {
+                dl = new Date(evt.getTime() - 24 * 60 * 60 * 1000);
+                dl.setHours(21, 0, 0, 0);
+            }
+            if (dl.getTime() <= now.getTime()) {
+                dl = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            }
+            return dl;
+        }
+
+        /* 使用者改活動日期時，只在截止時間已經不合理時才調整（不覆蓋手動設定） */
+        window.onNewEventDateChange = function() {
+            const dEl = document.getElementById('newEventDate');
+            const tEl = document.getElementById('newEventTime');
+            const dlEl = document.getElementById('newEventDrawDeadline');
+            if (!dEl || !dlEl || !dEl.value) return;
+            const evt = new Date(`${dEl.value}T${(tEl && tEl.value) || '13:00'}`);
+            const cur = dlEl.value ? new Date(dlEl.value) : null;
+            const bad = !cur || isNaN(cur.getTime()) || (!isNaN(evt.getTime()) && cur.getTime() >= evt.getTime());
+            if (bad) dlEl.value = toDateTimeVal(defaultDeadlineFor(dEl.value, tEl && tEl.value));
+        };
+
         window.createOpenEvent = async function() {
             if (!requirePerm('activity','活動建立')) return;
             const d = document.getElementById('newEventDate');
@@ -2700,9 +2762,8 @@
                 showToast(`已開放 ${fmtEventKey(key)}\n將於 ${fmtDeadline(deadlineMs)} 截止並自動抽籤`);
                 newEventMembers = new Set();
                 renderNewEventMembers();
-                d.value = '';
                 if (rest) rest.value = '';
-                if (dl) dl.value = '';
+                applyEventFormDefaults(true);
                 renderNewEventRestQuick();
             } catch (e) {
                 console.error('建立活動失敗:', e);
@@ -3224,6 +3285,7 @@
             document.getElementById('drawPane').style.display = can('draw') ? '' : 'none';
             renderNewEventMembers();
             renderNewEventRestQuick();
+            applyEventFormDefaults(false);
             const sizeBox = document.getElementById('newEventTeamSizes');
             if (sizeBox && !sizeBox.querySelector('.evt-chip.on')) {
                 const d = sizeBox.querySelector('.evt-chip[data-size="2"]');
