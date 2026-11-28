@@ -1934,9 +1934,9 @@
                 const ok = p === 'admin' ? authState.isAdmin : can(p);
                 el.classList.toggle('perm-hidden', !ok);
             });
-            // 後台總覽：有任何後台相關權限就顯示入口
+            // 「進入後台管理」只給總管理員；被授權的成員只看下方的「管理功能」
             const hub = document.getElementById('adminHubBox');
-            if (hub) hub.classList.toggle('perm-hidden', !hasAnyAdminPerm());
+            if (hub) hub.classList.toggle('perm-hidden', !authState.isAdmin);
             renderMyAdminBox();
             applyAdminHubItems();
             renderDrawModeUI();
@@ -2554,7 +2554,7 @@
 
         window.openAdminHub = function() {
             if (!authState.user) { showToast('請先用 Google 帳號登入'); return; }
-            if (!hasAnyAdminPerm()) { showToast('你沒有任何後台管理權限'); return; }
+            if (!authState.isAdmin) { showToast('只有總管理員可以進入後台管理'); return; }
             renderMemberAdminList();
             document.getElementById('adminHubModal').style.display = 'flex';
         };
