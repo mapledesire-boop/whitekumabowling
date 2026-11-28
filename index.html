@@ -4291,15 +4291,12 @@
                 : '';
 
             /* 卡片只留三件事：日期、餐廳、參加名單。
-               用餐時間併在餐廳後面一起顯示，不另佔一列；
+               餐廳與用餐時間各自成一個標籤（餐廳沒填就只顯示時間，
+               不要出現「🍽️ 18:00」這種碗盤配時間的怪組合）。
                抽籤時間／倒數／提醒都不顯示（那是管理端的事）。 */
             const infoBits = [];
-            if (ev && (ev.restaurant || ev.mealTime)) {
-                const restTxt = ev.restaurant ? escapeHtml(ev.restaurant) : '';
-                const mealTxt = ev.mealTime ? escapeHtml(ev.mealTime) : '';
-                const joined = [restTxt, mealTxt].filter(Boolean).join('　');
-                infoBits.push(`<span class="sg-info-item">🍽️ ${joined}</span>`);
-            }
+            if (ev && ev.restaurant) infoBits.push(`<span class="sg-info-item">🍽️ ${escapeHtml(ev.restaurant)}</span>`);
+            if (ev && ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
 
             /* 管理入口：權限控制，只有對應權限者才看得到 */
             const mgmtEntries = [];
