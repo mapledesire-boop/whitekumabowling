@@ -322,6 +322,24 @@
             font-size: 0.76rem; font-weight: 800; color: var(--on-accent);
             background: var(--orange-text); border-radius: 999px; padding: 2px 10px;
         }
+        .sg-dl-remind {
+            font-size: 0.74rem; font-weight: 800; color: var(--poke-blue);
+            background: var(--poke-blue-light); border: 1px solid var(--poke-blue-border);
+            border-radius: 999px; padding: 3px 10px; text-decoration: none;
+            min-height: 28px; display: inline-flex; align-items: center;
+        }
+        #drawStuckNotice {
+            background: var(--warn-bg); border: 1.5px solid var(--orange-border);
+            border-radius: 10px; padding: 10px 12px; margin: 10px 0;
+        }
+        .draw-stuck-head { font-size: 0.84rem; font-weight: 900; color: var(--warn-text); margin-bottom: 8px; }
+        .draw-stuck-item {
+            display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between;
+            font-size: 0.78rem; font-weight: 700; color: var(--text-mid);
+            padding: 5px 0; border-top: 1px dashed var(--border-line);
+        }
+        .draw-stuck-item:first-of-type { border-top: none; }
+        .draw-stuck-why { color: var(--danger-text); font-weight: 800; }
         .sg-divider { height: 1px; background: var(--surface-3); margin: 14px 0 12px; }
         .sg-roster-title {
             display: flex; justify-content: space-between; align-items: center;
@@ -1798,6 +1816,7 @@
 
             <div id="drawPane">
                 <div style="font-size:0.82rem;font-weight:800;color:var(--text-mid);margin:18px 0 8px;">🔴 抽籤作業</div>
+            <div id="drawStuckNotice" style="display:none;"></div>
             <div style="height:0;"></div>
 
     <div class="box draw-in-modal" id="drawBox" data-perm="draw">
@@ -2135,7 +2154,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, set, onValue, remove, update, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref, set, onValue, remove, update, get, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
         /* ==================== 1. Firebase 初始化與節點設定 ==================== */
@@ -2185,7 +2204,9 @@
             members: ref(db, 'members'),
             openEvents: ref(db, 'openEvents'),
             permissions: ref(db, 'permissions'),
-            settings: ref(db, 'settings')
+            settings: ref(db, 'settings'),
+            /* 每場一次的抽籤鎖：避免兩個管理員同時開著頁面時重複抽籤 */
+            drawLocks: ref(db, 'drawLocks')
         };
 
         /* ==================== 2. 應用程式狀態管理 ==================== */
@@ -2900,6 +2921,29 @@
             return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
         }
 
+        /* ── 抽籤鎖：確保同一場只會被抽一次 ──
+           沒有後端，可能有好幾個管理員同時開著頁面。
+           用 Firebase transaction 搶一個鎖，只有第一個搶到的人真的去抽，
+           其他人會拿到 already=true 直接放棄，不會把同一場抽成兩份。
+           transaction 本身是原子的，所以就算兩人同時按下也只會有一個成功。 */
+        async function tryClaimDraw(key, openedAt) {
+            const lockRef = ref(db, `drawLocks/${key.replace(/[.#$/\[\]]/g, '_')}`);
+            let claimed = false;
+            try {
+                const res = await runTransaction(lockRef, (cur) => {
+                    if (cur && Number(cur.openedAt) === Number(openedAt)) return; // 同一場已有人抽過
+                    return { openedAt: Number(openedAt), at: Date.now(), by: myNickname() || '' };
+                });
+                claimed = res.committed;
+            } catch (e) {
+                /* 搶鎖失敗時保守處理：不搶就不抽，避免重複 */
+                console.warn('抽籤鎖失敗:', e && e.code ? e.code : e);
+                return { ok: false, already: false, error: e };
+            }
+            if (!claimed) return { ok: false, already: true };
+            return { ok: true, already: false };
+        }
+
         /* 截止日一到就自動抽籤（不再依賴手動/自動開關） */
         async function maybeAutoDraw(prevOpen) {
             if (!hasAnyAdminPerm()) return;
@@ -2917,11 +2961,44 @@
                 const players = playersForEvent(key);
                 if (players.length < 2) continue;
                 try {
+                    /* 先搶鎖：搶不到代表別人已經在抽，直接跳過 */
+                    const claim = await tryClaimDraw(key, ev.openedAt);
+                    if (!claim.ok) continue;
+                    /* 搶到鎖後再確認一次（可能在搶鎖期間別人已寫入結果） */
+                    if (hasDrawResultFor(key)) continue;
                     await autoDrawForEvent(key, ev, players);
                 } catch (e) {
                     console.warn('自動抽籤失敗:', e && e.code ? e.code : e);
                 }
             }
+            /* 已過截止卻還是沒有結果的場次（人數不足等原因被跳過），
+               在抽籤作業區塊提醒管理員，不要默默卡住。 */
+            const stuck = Object.keys(now).filter(key => {
+                const ev = now[key] || {};
+                const dl = Number(ev.drawDeadline || 0);
+                return dl > 0 && nowMs >= dl && !hasDrawResultFor(key);
+            });
+            renderStuckDrawNotice(stuck);
+        }
+
+        /* 顯示「這些場次過期但沒抽成」的提示條（只給有抽籤權限的人看） */
+        function renderStuckDrawNotice(stuckKeys) {
+            const host = document.getElementById('drawStuckNotice');
+            if (!host) return;
+            if (!can('draw') || !stuckKeys || !stuckKeys.length) {
+                host.style.display = 'none';
+                host.innerHTML = '';
+                return;
+            }
+            const items = stuckKeys.map(k => {
+                const n = playersForEvent(k).length;
+                return `<div class="draw-stuck-item">
+                    <span>⏰ ${escapeHtml(fmtEventKey(k))} 已過抽籤時間，但還沒抽出</span>
+                    <span class="draw-stuck-why">${n < 2 ? '只有 ' + n + ' 人，至少要 2 人' : '尚未抽籤'}</span>
+                </div>`;
+            }).join('');
+            host.innerHTML = `<div class="draw-stuck-head">⚠️ 有 ${stuckKeys.length} 場需要處理</div>${items}`;
+            host.style.display = '';
         }
 
         /* 定期檢查到期活動（截止日排程） */
@@ -4027,13 +4104,17 @@
                 ? `<span class="signup-meta">你的暱稱：<b style="color:var(--poke-red-text);">${escapeHtml(nick)}</b><span style="color:var(--text-faint);font-size:0.72rem;">（尚未對應名單）</span></span>`
                 : '';
 
+            const remindUrl = locked ? '' : generateDrawReminderUrl(key);
+            const remindLink = remindUrl
+                ? `<a href="${remindUrl}" target="_blank" rel="noopener" class="sg-dl-remind">🔔 提醒我</a>`
+                : '';
             const deadlineBox = dlText
                 ? `<div class="sg-deadline${locked ? ' locked' : ''}">
                      <span class="sg-dl-label">${locked ? '🎲 已抽籤' : '⏳ 抽籤時間'}</span>
                      <span class="sg-dl-time">${escapeHtml(dlText)}</span>
                      ${locked
                         ? '<span class="sg-dl-remain">仍可報名</span>'
-                        : `<span class="sg-dl-remain">${escapeHtml(remainText(key))}</span>`}
+                        : `<span class="sg-dl-remain">${escapeHtml(remainText(key))}</span>${remindLink}`}
                    </div>`
                 : '';
 
@@ -4345,6 +4426,26 @@
             const details = encodeURIComponent(detailsText);
             const location = encodeURIComponent(round.restaurantName || round.restaurant || '');
             return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}&location=${location}`;
+        }
+
+        /* ── 抽籤時間提醒：沒有後端推送，改成「存進行事曆」最可靠 ──
+           事件設在截止前 30 分鐘，標題直接寫截止時間，
+           使用者加一次就會被自己的行事曆提醒。 */
+        function generateDrawReminderUrl(key) {
+            const dl = eventDeadlineMs(key);     // 截止 = 抽籤時間
+            if (!dl) return '';
+            const start = new Date(dl - 30 * 60 * 1000);   // 提前 30 分鐘提醒
+            const end = new Date(dl);
+            const pad = n => String(n).padStart(2, '0');
+            const stamp = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+            const dates = `${stamp(start)}/${stamp(end)}`;
+            const ev = (eventState.open || {})[key] || {};
+            const title = encodeURIComponent(`🎲 白熊保齡球抽籤：${fmtEventKey(key)}`);
+            let details = `報名截止，系統將自動抽籤配對。\n`;
+            details += `抽籤時間：${fmtDeadline(dl)}\n`;
+            if (ev.restaurant) details += `餐廳：${ev.restaurant}\n`;
+            return `https://calendar.google.com/calendar/render?action=TEMPLATE`
+                + `&text=${title}&dates=${dates}&details=${encodeURIComponent(details)}`;
         }
 
         /* ==================== 4. 觸控拖曳輔助系統 ==================== */
@@ -5716,7 +5817,7 @@
             return true;
         }
 
-        window.generateTeams = function() {
+        window.generateTeams = async function() {
             if (!can('draw')) { showToast('只有被授權的人可以抽籤配對'); return; }
             const sel = document.getElementById('drawEventSelect');
             const key = sel ? sel.value : '';
@@ -5725,6 +5826,15 @@
             const res = buildRoundForEvent(key);
             if (!res.ok) {
                 return showToast(`這場只有 ${res.players} 人，至少要 ${res.teamSize} 位訓練家！`);
+            }
+
+            /* 搶鎖，避免兩個管理員同時按下造成重複抽籤 */
+            const evForLock = (eventState.open || {})[key] || {};
+            const claim = await tryClaimDraw(key, evForLock.openedAt);
+            if (!claim.ok) {
+                if (claim.already) showToast('這場已經抽過籤了');
+                else showToast('抽籤失敗，請再試一次');
+                return;
             }
 
             const restaurantData = res.restaurantData;
