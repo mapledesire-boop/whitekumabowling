@@ -2174,6 +2174,7 @@
             restaurantReviews: ref(db, 'restaurantReviews'),
             hiddenRestaurants: ref(db, 'hiddenRestaurants'),
             registrations: ref(db, 'registrations'),
+            declines: ref(db, 'signupDeclines'),
             members: ref(db, 'members'),
             openEvents: ref(db, 'openEvents'),
             permissions: ref(db, 'permissions'),
@@ -2315,7 +2316,7 @@
         const memberState = { members: null, ready: false };
         const eventState = { open: null };
         const settingsState = { drawMode: 'manual', theme: 'classic', ready: false };
-        const regState = { events: null, myEventKey: null };
+        const regState = { events: null, declines: {}, myEventKey: null };
 
         function renderAuthBar() {
             const bar = document.getElementById('authBar');
@@ -3694,9 +3695,10 @@
             return !!(node && node[authState.user.uid]);
         }
 
-        /* 我是否已在名單裡（已報名 或 被列為基本隊員） */
+        /* 我是否已在名單裡（已報名 或 被列為基本隊員且沒婉拒） */
         function isInRoster(eventKey) {
             if (amIRegistered(eventKey)) return true;
+            if (amIDeclined(eventKey)) return false;
             const ev = (eventState.open || {})[eventKey] || {};
             const base = Array.isArray(ev.baseMembers) ? ev.baseMembers.map(n => String(n).trim()) : [];
             const nick = myNickname();
@@ -3756,8 +3758,9 @@
             const extraRegs = regListOf(key).filter(r => !baseSet.has(String((r.name || '').trim())));
             const total = baseList.length + extraRegs.length;
 
-            const meInRoster = !!myUid &&
+            const meInRoster = !!myUid && !amIDeclined(key) &&
                 baseSet.has(String(myNickname() || '').trim());
+            const byAdmin = meInRoster && !joined;
 
             let badge, badgeClass, ind, indClass, hint;
             if (locked) {
@@ -3778,12 +3781,12 @@
                 ind = '✓';
                 indClass = 'ok';
                 hint = '點一下取消報名';
-            } else if (meInRoster) {
-                badge = '👥 已在名單';
-                badgeClass = 'muted';
-                ind = '·';
-                indClass = 'muted';
-                hint = '你已在基本隊員名單中';
+            } else if (byAdmin) {
+                badge = '✅ 已報名（管理員預選）';
+                badgeClass = 'ok';
+                ind = '✓';
+                indClass = 'ok';
+                hint = '點一下取消報名';
             } else {
                 badge = '🙋 未報名';
                 badgeClass = 'wait';
@@ -3792,7 +3795,7 @@
                 hint = '點一下報名';
             }
 
-            return { key, locked, joined, dlText, remain, total, badge, badgeClass, ind, indClass, hint, meInRoster };
+            return { key, locked, joined, byAdmin, dlText, remain, total, badge, badgeClass, ind, indClass, hint, meInRoster };
         }
 
         function renderSignupEventCard(ev) {
@@ -3844,17 +3847,29 @@
             ariaEl.setAttribute('aria-label', fmtEventKey(key) + ' ' + st.badge);
         }
 
-        /* 切換：未報名 → 直接報名；已報名 → 先跳確認視窗 */
+        /* 切換：未報名 → 直接報名；已報名/被預選 → 先跳確認視窗再取消 */
         window.toggleSignup = async function (key) {
             if (!authState.user) { signInWithGoogle(); return; }
             if (isSignupLocked(key)) { showToast('報名已截止，無法再變更'); return; }
 
             if (isInRoster(key)) {
+                const selfJoined = amIRegistered(key);
+                const sub = selfJoined
+                    ? '取消後這個場次就不算你一份，之後想參加要重新報名。'
+                    : '這是管理員幫你排進名單的。取消後這場就不算你一份，之後想參加再按一次報名。';
                 window.showConfirm(
-                    '取消後這個場次就不算你一份，之後想參加要重新報名。',
+                    sub,
                     async () => {
                         try {
-                            await remove(ref(db, `registrations/${key}/${authState.user.uid}`));
+                            const u = authState.user;
+                            if (selfJoined) {
+                                await remove(ref(db, `registrations/${key}/${u.uid}`));
+                            }
+                            /* 被管理員預選的：記一筆婉拒，不動管理員的名單 */
+                            await set(ref(db, `signupDeclines/${key}/${u.uid}`), {
+                                name: myNickname() || u.displayName || '',
+                                at: Date.now()
+                            });
                             patchSignupCard(key);
                             showToast('已取消報名');
                         } catch (e) {
@@ -3962,7 +3977,7 @@
             } else if (mine) {
                 myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 你已報名${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
             } else if (inRoster) {
-                myStatus = `<div class="sg-me sg-me-in">✅ 你已在名單中（管理員列為基本隊員）</div>`;
+                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 已報名（管理員預選）${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
             } else if (locked) {
                 myStatus = `<div class="sg-me sg-me-out">🔒 你沒有報到名</div>`;
             } else {
@@ -3977,7 +3992,7 @@
                     : '這場已經抽出對戰結果';
                 actions = `<div class="sg-locked">🔒 ${reason}，名單已鎖定</div>`;
             } else if (inRoster) {
-                actions = `<div class="sg-locked" style="background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok-text);">你已經在這場名單裡，不用再報名</div>`;
+                actions = '';
             } else {
                 /* 報名／取消都從上方狀態條點擊，這裡不再重複放按鈕 */
                 actions = '';
@@ -4069,6 +4084,10 @@
                 return;
             }
             try {
+                /* 之前婉拒過的話，報名就撤銷婉拒 */
+                if (amIDeclined(key)) {
+                    await remove(ref(db, `signupDeclines/${key}/${u.uid}`));
+                }
                 await set(ref(db, `registrations/${key}/${u.uid}`), {
                     name: nickname,
                     email: u.email || '',
@@ -4134,6 +4153,14 @@
                 </div>`;
             }).join('');
         }
+
+        /* 監聽婉拒紀錄（成員取消管理員預選） */
+        onValue(DB_REFS.declines, (snap) => {
+            regState.declines = snap.val() || {};
+            renderSignup();
+            const _s2 = document.getElementById('drawEventSelect');
+            if (_s2 && _s2.value) renderDrawRosterPreview(_s2.value);
+        });
 
         /* 監聽報名資料 */
         onValue(DB_REFS.registrations, (snap) => {
@@ -5502,12 +5529,37 @@
                 : `還可修改報名，倒數 ${remainText(key)}`;
         }
 
-        /* 該場次的出賽名單 = 基本隊員 + 已報名者（去重、保序） */
+        /* 我是否「婉拒」了管理員幫我墊的名單（自己按了取消） */
+        function amIDeclined(key) {
+            if (!authState.user) return false;
+            const node = (regState.declines || {})[key];
+            return !!(node && node[authState.user.uid]);
+        }
+
+        /* 該場次的出賽名單 = 基本隊員（扣掉婉拒者）+ 已報名者（去重、保序） */
         function playersForEvent(key) {
             const ev = (eventState.open || {})[key] || {};
-            const base = Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : [];
+            const declinedNames = declinedNamesOf(key);
+            const base = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : [])
+                .filter(n => !declinedNames.has(String(n).trim()));
             const regs = regListOf(key).map(r => (r.name || '').trim()).filter(Boolean);
             return Array.from(new Set([...base, ...regs]));
+        }
+
+        /* 被婉拒的基本隊員名字集合（用來從名單與計數中剔除） */
+        function declinedNamesOf(key) {
+            const node = (regState.declines || {})[key] || {};
+            const set = new Set();
+            Object.keys(node).forEach(uid => {
+                const nm = node[uid] && node[uid].name;
+                if (nm) set.add(String(nm).trim());
+            });
+            /* 我自己婉拒時，即使沒記名字也要把自己的暱稱算進去 */
+            if (amIDeclined(key)) {
+                const me = myNickname();
+                if (me) set.add(String(me).trim());
+            }
+            return set;
         }
 
         /* 建立單場的配對結果；人數不足回傳 null（呼叫端自行決定怎麼提示） */
