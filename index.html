@@ -3085,6 +3085,8 @@
             try {
                 await remove(ref(db, `openEvents/${key}`));
                 await remove(ref(db, `registrations/${key}`));
+                /* 抽籤鎖也一起清掉：這場已結束，鎖留著沒有意義 */
+                await remove(ref(db, `drawLocks/${key.replace(/[.#$/\[\]]/g, '_')}`));
             } catch (e) {
                 console.warn('抽籤後移除活動失敗:', e && e.code ? e.code : e);
             }
@@ -5966,6 +5968,7 @@
             try {
                 await remove(ref(db, `openEvents/${key}`));
                 await remove(ref(db, `registrations/${key}`));
+                await remove(ref(db, `drawLocks/${key.replace(/[.#$/\[\]]/g, '_')}`));
                 showToast(`🎲 ${fmtEventKey(key)} 已抽籤，並移至未來對戰圖鑑`);
             } catch (e) {
                 console.warn('抽籤後移除活動失敗:', e && e.code ? e.code : e);
@@ -6029,6 +6032,7 @@
                         try {
                             await remove(ref(db, `openEvents/${key}`));
                             await remove(ref(db, `registrations/${key}`));
+                            await remove(ref(db, `drawLocks/${key.replace(/[.#$/\[\]]/g, '_')}`));
                         } catch (e) {
                             console.warn('全抽後移除活動失敗:', key, e && e.code ? e.code : e);
                         }
