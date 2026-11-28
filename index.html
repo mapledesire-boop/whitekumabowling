@@ -1348,6 +1348,31 @@
                 <div class="hub-sub">十種主題任選，立即切換全站外觀</div>
                 <button type="button" class="hub-btn" style="background:var(--poke-purple);" onclick="closeAdminHub(); openThemeModal();">進入</button>
             </div>
+
+            <div class="hub-item" id="itemDataCheck" data-perm="admin" style="border-color:var(--danger-border);background:var(--danger-bg);">
+                <div class="hub-title" style="color:var(--danger-text);">🧹 資料健檢</div>
+                <div class="hub-sub">清理「活動區與對戰圖鑑重複」的殘留（僅總管理員）</div>
+                <button type="button" class="hub-btn" style="background:var(--danger-text);" onclick="closeAdminHub(); openDataCheckModal();">進入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 資料健檢：清理活動區與對戰圖鑑重複的殘留（僅總管理員） -->
+    <div id="dataCheckModal" class="modal-backdrop" style="display: none; z-index: 2500;">
+        <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-header">
+                <h3>🧹 資料健檢</h3>
+                <button type="button" class="modal-close" onclick="closeDataCheckModal()">✖</button>
+            </div>
+            <p style="font-size:0.82rem;color:var(--text-sub);margin:0 0 12px 0;line-height:1.7;">
+                正常情況下，抽過籤的活動會自動離開活動區、只留在對戰圖鑑。<br>
+                這裡列出「兩邊都還有」的舊資料，清掉活動區那一份即可。
+            </p>
+            <div id="dataCheckList"><div class="empty-text">檢查中…</div></div>
+            <div class="btn-action" style="margin-top: 14px;">
+                <button type="button" class="action-btn btn-secondary" onclick="closeDataCheckModal()">關閉</button>
+                <button type="button" class="action-btn btn-primary" onclick="renderDataCheckList()">🔄 重新檢查</button>
+            </div>
         </div>
     </div>
 
@@ -1602,13 +1627,6 @@
                     ・活動本身（成員將看不到這場）
                 </div>
             </div>
-
-            <label id="delEventHistoryWrap" style="display: none; align-items: flex-start; gap: 8px; font-size: 0.84rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px; cursor: pointer; line-height: 1.6;">
-                <input type="checkbox" id="delEventHistory" style="margin-top: 3px; width: 18px; height: 18px; flex: none;">
-                <span>同時刪除這組已抽出的對戰紀錄<br>
-                    <span id="delEventHistoryHint" style="font-size: 0.76rem; color: var(--text-faint); font-weight: 700;">預設不勾，保留在對戰圖鑑。</span>
-                </span>
-            </label>
 
             <div style="background: var(--ok-bg); border: 1.5px solid var(--ok-border); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.8rem; color: var(--ok-text); font-weight: 800; line-height: 1.6;">
                 ✅ 刪除前會自動備份活動與報名資料。
@@ -3447,6 +3465,91 @@
             document.getElementById('adminHubModal').style.display = 'none';
         };
 
+        /* ==================== 資料健檢（僅總管理員） ====================
+           用途：抽籤後自動歸檔是後來才有的規則，之前抽過籤的活動
+           會同時留在「活動區」與「對戰圖鑑」。這裡只清活動區那一份，
+           圖鑑紀錄一律不動（那是實際打過的對戰，不能消失）。
+           ============================================================ */
+        window.openDataCheckModal = function() {
+            if (!authState.isAdmin) { showToast('只有總管理員可以使用資料健檢'); return; }
+            document.getElementById('dataCheckModal').style.display = 'flex';
+            renderDataCheckList();
+        };
+
+        window.closeDataCheckModal = function() {
+            document.getElementById('dataCheckModal').style.display = 'none';
+        };
+
+        /* 找出「活動區與圖鑑重複」的場次 */
+        function findDuplicatedEvents() {
+            const rounds = state.historyRounds || [];
+            const drawnDates = new Map();
+            rounds.forEach(r => {
+                const d = r && r.eventDate;
+                if (d) drawnDates.set(d, (drawnDates.get(d) || 0) + 1);
+            });
+            return openEventsList()
+                .filter(e => drawnDates.has(e.key))
+                .map(e => ({ key: e.key, rounds: drawnDates.get(e.key) }));
+        }
+
+        window.renderDataCheckList = function() {
+            const box = document.getElementById('dataCheckList');
+            if (!box) return;
+            const dup = findDuplicatedEvents();
+            if (!dup.length) {
+                box.innerHTML = `<div class="empty-text" style="line-height:1.9;padding:16px 8px;">
+                    ✅ 沒有重複資料<br>
+                    <span style="font-size:0.78rem;">活動區與對戰圖鑑目前是一致的</span>
+                </div>`;
+                return;
+            }
+            box.innerHTML = dup.map(d => `
+                <div style="border:1.5px solid var(--danger-border);background:var(--danger-bg);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div>
+                            <div style="font-weight:900;color:var(--danger-text);font-size:0.88rem;">${escapeHtml(fmtEventKey(d.key))}</div>
+                            <div style="font-size:0.74rem;color:var(--danger-text);margin-top:4px;line-height:1.6;">
+                                活動區 1 份・圖鑑 ${d.rounds} 份 → 清掉活動區那份
+                            </div>
+                        </div>
+                        <button type="button" class="action-btn btn-danger" style="flex:none;padding:8px 14px;font-size:0.78rem;" onclick="cleanupDuplicatedEvent('${escapeJsStr(d.key)}')">清理</button>
+                    </div>
+                </div>`).join('');
+        };
+
+        /* 只刪活動區與報名，圖鑑紀錄保留 */
+        window.cleanupDuplicatedEvent = async function(key) {
+            if (!authState.isAdmin) { showToast('只有總管理員可以清理'); return; }
+            window.showConfirm(
+                `清理 ${fmtEventKey(key)} 的活動區資料？\n\n・會刪除：活動區那一份、報名表\n・會保留：對戰圖鑑的紀錄（人員不會消失）`,
+                async () => {
+                    try {
+                        /* 先備份再刪，出錯可以還原 */
+                        await set(ref(db, 'eventBackups/' + Date.now()), {
+                            at: Date.now(),
+                            kind: 'cleanup-duplicate',
+                            by: (authState.user && (authState.user.email || authState.user.uid)) || 'unknown',
+                            eventKey: key,
+                            event: (eventState.open || {})[key] || {},
+                            registrations: regState.events && regState.events[key] ? regState.events[key] : {}
+                        });
+                        await remove(ref(db, `openEvents/${key}`));
+                        await remove(ref(db, `registrations/${key}`));
+                        await remove(ref(db, `drawLocks/${key.replace(/[.#$/\[\]]/g, '_')}`));
+                        showToast(`已清理 ${fmtEventKey(key)}（圖鑑紀錄保留）`);
+                        renderDataCheckList();
+                    } catch (e) {
+                        console.error('清理失敗:', e);
+                        showToast('清理失敗：' + (e && e.message ? e.message : '未知錯誤'));
+                    }
+                },
+                null,
+                '🧹 清理重複資料',
+                { okText: '確定清理', cancelText: '取消', danger: true }
+            );
+        };
+
         function renderDrawBoxVisibility() {
             document.body.classList.toggle('is-admin', !!authState.isAdmin);
             applyPermVisibility();
@@ -3519,7 +3622,6 @@
             if (!k) return showToast('請先選擇活動');
             const ev = (eventState.open || {})[k] || {};
             const regs = regListOf(k);
-            const drawn = hasDrawResultFor(k);
             __pendingDeleteEventKey = k;
 
             document.getElementById('delEventTitle').textContent = fmtEventKey(k);
@@ -3529,29 +3631,6 @@
             if (Number(ev.teamSize)) meta.push('👥 ' + Number(ev.teamSize) + ' 人一組');
             document.getElementById('delEventMeta').textContent = meta.join('　') || '（未設定餐廳與用餐時間）';
             document.getElementById('delEventRegCount').textContent = regs.length;
-
-            const wrap = document.getElementById('delEventHistoryWrap');
-            const cb = document.getElementById('delEventHistory');
-            if (drawn) {
-                wrap.style.display = 'flex';
-                cb.checked = false;
-            } else {
-                wrap.style.display = 'none';
-                cb.checked = false;
-            }
-
-            /* 對戰紀錄是「抽過籤」才存在的：
-               活動日還沒到 → 顯示在未來對戰圖鑑；活動日過了 → 移到歷史對戰圖鑑。
-               沒抽籤的活動根本不會有紀錄，勾選框也不會出現。 */
-            const hint = document.getElementById('delEventHistoryHint');
-            if (hint && drawn) {
-                const todayStr = getTodayDateString();
-                const evDate = String(k || '').split('T')[0];
-                const isFuture = evDate >= todayStr;
-                hint.textContent = isFuture
-                    ? '預設不勾。這組抽籤後放在「未來對戰圖鑑」，勾了會一起刪掉'
-                    : '預設不勾。這組活動日已過，移到「歷史對戰圖鑑」，勾了會一起刪掉';
-            }
 
             const btn = document.getElementById('delEventSubmitBtn');
             if (btn) btn.textContent = '🗑 確定刪除';
@@ -3568,8 +3647,6 @@
             const k = __pendingDeleteEventKey;
             if (!k) return showToast('找不到要刪除的活動');
             const ev = (eventState.open || {})[k] || {};
-            const cb = document.getElementById('delEventHistory');
-            const alsoHistory = !!(cb && cb.checked);
             const btn = document.getElementById('delEventSubmitBtn');
             if (btn) { btn.disabled = true; btn.textContent = '備份中…'; }
 
@@ -3596,17 +3673,12 @@
                 await remove(ref(db, `registrations/${k}`));
                 await remove(ref(db, `openEvents/${k}`));
 
-                /* 3. 視需要刪對戰紀錄 */
-                if (alsoHistory && relatedRounds.length) {
-                    const ids = new Set(relatedRounds.map(r => JSON.stringify(r)));
-                    const kept = (state.historyRounds || []).filter(r => !ids.has(JSON.stringify(r)));
-                    await set(DB_REFS.history, kept);
-                }
+                /* 圖鑑紀錄一律保留：抽過籤的對戰是資產，不隨活動刪除。
+                   真要清掉對戰紀錄，走後台總覽的「資料健檢」。 */
+                await remove(ref(db, `drawLocks/${k.replace(/[.#$/\[\]]/g, '_')}`));
 
                 if (btn) btn.textContent = '✅ 已刪除';
-                showToast(alsoHistory
-                    ? `已刪除活動與 ${relatedRounds.length} 筆對戰紀錄`
-                    : '已刪除活動（對戰紀錄已保留）');
+                showToast('已刪除活動（對戰圖鑑紀錄保留）');
                 setTimeout(() => closeDeleteEventModal(), 700);
             } catch (e) {
                 console.error('刪除活動失敗:', e);
