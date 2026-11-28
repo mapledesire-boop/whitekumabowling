@@ -1194,7 +1194,7 @@
                 <button type="button" class="hub-btn" style="background:var(--text-main);" onclick="closeAdminHub(); openPermissionModal();">進入</button>
             </div>
 
-            <div class="hub-item" id="itemTheme" data-perm="admin" style="border-color:var(--poke-purple);background:var(--poke-purple-light);">
+            <div class="hub-item" id="itemTheme" data-perm="theme" style="border-color:var(--poke-purple);background:var(--poke-purple-light);">
                 <div class="hub-title" style="color:var(--poke-purple);">🎨 版面風格</div>
                 <div class="hub-sub">十種主題任選，立即切換全站外觀</div>
                 <button type="button" class="hub-btn" style="background:var(--poke-purple);" onclick="closeAdminHub(); openThemeModal();">進入</button>
@@ -2209,7 +2209,7 @@
         const authState = { user: null, isAdmin: false, perms: {}, ready: false };
 
         /* 可切割的功能權限 */
-        const PERM_KEYS = ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'preset', 'trainer'];
+        const PERM_KEYS = ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'preset', 'trainer', 'theme'];
         const PERM_LABELS = {
             draw: '🎲 抽籤配對',
             activity: '📅 活動建立',
@@ -2220,7 +2220,8 @@
             review: '⭐ 餐廳評價管理',
             history: '📜 歷史紀錄編輯',
             preset: '📌 預組隊伍庫管理',
-            trainer: '👥 登場訓練家管理'
+            trainer: '👥 登場訓練家管理',
+            theme: '🎨 版面風格'
         };
 
         /* 這些狀態必須在 auth 事件之前宣告（auth 回呼可能提早觸發） */
@@ -2334,7 +2335,7 @@
         function hasAnyAdminPerm() {
             if (!authState.user) return false;
             if (authState.isAdmin) return true;
-            return ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'preset', 'trainer']
+            return ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'preset', 'trainer', 'theme']
                 .some(k => can(k));
         }
 
@@ -2345,7 +2346,8 @@
             { perm: 'nickname', icon: '🏷️', label: '暱稱對應', color: 'var(--pink-text)', bg: 'var(--pink-bg)', fn: 'openNicknameMapModal' },
             { perm: 'rookie', icon: '🔰', label: '新手保護期', color: 'var(--ok-text)', bg: 'var(--ok-bg)', fn: 'openRookieProtectionModal' },
             { perm: 'vehicle', icon: '🚗', label: '車輛管理', color: 'var(--poke-blue)', bg: 'var(--poke-blue-light)', fn: 'openVehicleManagementModal' },
-            { perm: 'pool', icon: '🎯', label: '對戰場次管理', color: 'var(--poke-purple)', bg: 'var(--poke-purple-light)', fn: 'openPoolManagementModal' }
+            { perm: 'pool', icon: '🎯', label: '對戰場次管理', color: 'var(--poke-purple)', bg: 'var(--poke-purple-light)', fn: 'openPoolManagementModal' },
+            { perm: 'theme', icon: '🎨', label: '版面風格', color: 'var(--poke-purple)', bg: 'var(--poke-purple-light)', fn: 'openThemeModal' }
         ];
 
         function renderMyAdminBox() {
@@ -2371,7 +2373,8 @@
                 itemNickname: ['nickname'],
                 itemRookie: ['rookie'],
                 itemVehicle: ['vehicle'],
-                itemPool: ['pool']
+                itemPool: ['pool'],
+                itemTheme: ['theme']
             };
             Object.keys(map).forEach(id => {
                 const el = document.getElementById(id);
@@ -2650,7 +2653,7 @@
         }
 
         window.openThemeModal = function() {
-            if (!authState.isAdmin) { showToast('只有總管理員可以更換版面'); return; }
+            if (!can('theme')) { showToast('你沒有更換版面的權限'); return; }
             paintThemeGrid(settingsState.theme || 'classic');
             document.getElementById('themeModal').style.display = 'flex';
         };
@@ -2658,19 +2661,20 @@
             document.getElementById('themeModal').style.display = 'none';
         };
         window.pickTheme = function(id) {
-            if (!authState.isAdmin) { showToast('只有總管理員可以更換版面'); return; }
+            if (!can('theme')) { showToast('你沒有更換版面的權限'); return; }
             settingsState.theme = applyTheme(id);
             paintThemeGrid(settingsState.theme);
             saveTheme(settingsState.theme);
         };
         window.resetTheme = function() {
-            if (!authState.isAdmin) return;
+            if (!can('theme')) { showToast('你沒有更換版面的權限'); return; }
             settingsState.theme = applyTheme('classic');
             paintThemeGrid('classic');
             saveTheme('classic');
         };
 
         async function saveTheme(id) {
+            if (!can('theme')) { showToast('你沒有更換版面的權限'); return; }
             if (!settingsState.ready) { showToast('設定尚未載入，請稍後再試'); return; }
             try {
                 await set(ref(db, 'settings/' + THEME_KEY), id);
