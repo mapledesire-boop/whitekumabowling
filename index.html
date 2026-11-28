@@ -1855,6 +1855,9 @@
             <button type="button" id="btnGenerate" class="action-btn btn-primary" onclick="generateTeams()">⚡ 擲球配對</button>
             <button type="button" class="action-btn btn-secondary" onclick="clearAll()">重置</button>
         </div>
+        <div class="draw-actions-row" style="margin-top:8px;">
+            <button type="button" id="btnGenerateAll" class="action-btn btn-reshuffle" onclick="generateAllTeams()">🔥 組隊渡劫一時爽</button>
+        </div>
 
         <div class="draw-mode-row" id="drawModeRow" data-perm="admin" style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
             <span style="font-size:0.82rem;font-weight:800;color:var(--text-mid);">⏳ 截止前手動調整 ・ 截止後自動抽籤</span>
@@ -3008,6 +3011,12 @@
             const sel = document.getElementById('drawEventSelect');
             if (!box || !sel) return;
             const list = openEventsList();
+            /* 全抽只在多場時有意義；單場用「擲球配對」就好 */
+            const allBtnWrap = document.getElementById('btnGenerateAll');
+            if (allBtnWrap) {
+                const wrap = allBtnWrap.parentElement;
+                if (wrap) wrap.style.display = list.length > 1 ? '' : 'none';
+            }
             if (!list.length) {
                 box.innerHTML = `<div class="draw-ev-empty">目前沒有開放的活動<br>請先到「建立活動」開放報名</div>`;
                 return;
@@ -5664,24 +5673,67 @@
             return Array.from(new Set([...base, ...regs]));
         }
 
+        /* 建立單場的配對結果；人數不足回傳 null（呼叫端自行決定怎麼提示） */
+        function buildRoundForEvent(key, historyForDraw) {
+            const ev = (eventState.open || {})[key] || {};
+            const players = playersForEvent(key);
+            const teamSize = (Number(ev.teamSize) || state.selectedTeamSize || 2);
+            if (players.length < teamSize) return { ok: false, players: players.length, teamSize };
+
+            const restaurantData = ev.restaurant
+                ? parseRestaurantInput(String(ev.restaurant).trim())
+                : parseRestaurantInput(String(state.selectedRestaurantRaw || '').trim());
+
+            /* drawPairingAlgorithm 會讀 state.historyRounds 算交手次數，暫時替換 */
+            const origHistory = state.historyRounds;
+            if (historyForDraw) state.historyRounds = historyForDraw;
+            let pairingRes;
+            try {
+                pairingRes = drawPairingAlgorithm(players, teamSize, key);
+            } finally {
+                state.historyRounds = origHistory;
+            }
+
+            return {
+                ok: true,
+                restaurantData,
+                round: {
+                    eventDate: key,
+                    sourceOpenedAt: Number(ev.openedAt || 0),
+                    restaurantName: restaurantData.name,
+                    mapUrl: restaurantData.url,
+                    mealTime: ev.mealTime || '',
+                    teams: pairingRes.teams,
+                    bye: pairingRes.bye,
+                    usedMatchesCount: 0,
+                    matchUsageText: '0 場',
+                    baseCount: 0, bonusCount: 0, encoreCount: 0, beavoCount: 0,
+                    baseDeductions: [], bonusDeductions: [], encoreDeductions: [], beavoDeductions: []
+                }
+            };
+        }
+
+        /* 把新結果併入歷史：同一場次（同 openedAt）取代舊的，避免重複日期 */
+        function mergeRoundIntoHistory(rounds, newRound) {
+            const idx = rounds.findIndex(r => r.eventDate === newRound.eventDate &&
+                Number(r.sourceOpenedAt || 0) === Number(newRound.sourceOpenedAt || 0));
+            if (idx >= 0) rounds[idx] = newRound;
+            else rounds.push(newRound);
+            return rounds;
+        }
+
         window.generateTeams = function() {
             if (!can('draw')) { showToast('只有被授權的人可以抽籤配對'); return; }
             const sel = document.getElementById('drawEventSelect');
             const key = sel ? sel.value : '';
             if (!key) return showToast('請先選擇活動場次（由後台建立）');
 
-            const ev = (eventState.open || {})[key] || {};
-            const players = playersForEvent(key);
-            const eventDateVal = key;
-            const mealTimeVal = ev.mealTime || '';
-            const teamSize = (Number(ev.teamSize) || state.selectedTeamSize || 2);
-            if (players.length < teamSize) {
-                return showToast(`這場只有 ${players.length} 人，至少要 ${teamSize} 位訓練家！`);
+            const res = buildRoundForEvent(key);
+            if (!res.ok) {
+                return showToast(`這場只有 ${res.players} 人，至少要 ${res.teamSize} 位訓練家！`);
             }
 
-            const restaurantData = ev.restaurant
-                ? parseRestaurantInput(String(ev.restaurant).trim())
-                : parseRestaurantInput(state.selectedRestaurantRaw.trim());
+            const restaurantData = res.restaurantData;
             if (restaurantData.name && restaurantData.name !== "Google 地圖連結") {
                 unhideRestaurantName(restaurantData.name);
                 if (!state.customRestaurants.includes(restaurantData.name)) {
@@ -5690,31 +5742,79 @@
                 }
             }
 
-            const pairingRes = drawPairingAlgorithm(players, teamSize, eventDateVal);
-            const newRound = {
-                eventDate: eventDateVal,
-                sourceOpenedAt: Number(ev.openedAt || 0),
-                restaurantName: restaurantData.name,
-                mapUrl: restaurantData.url,
-                mealTime: mealTimeVal,
-                teams: pairingRes.teams,
-                bye: pairingRes.bye,
-                usedMatchesCount: 0,
-                matchUsageText: '0 場',
-                baseCount: 0, bonusCount: 0, encoreCount: 0, beavoCount: 0,
-                baseDeductions: [], bonusDeductions: [], encoreDeductions: [], beavoDeductions: []
-            };
-
+            const newRound = res.round;
             state.currentSessionResult = newRound;
             renderCurrentResult(newRound);
-            /* 同一場次重複抽籤時取代舊結果，不要疊出重複日期 */
-            const _rounds = [...state.historyRounds];
-            const _sameIdx = _rounds.findIndex(r => r.eventDate === eventDateVal &&
-                Number(r.sourceOpenedAt || 0) === Number(newRound.sourceOpenedAt || 0));
-            if (_sameIdx >= 0) _rounds[_sameIdx] = newRound;
-            else _rounds.push(newRound);
-            saveHistoryWithLimit(_rounds);
+            saveHistoryWithLimit(mergeRoundIntoHistory([...state.historyRounds], newRound));
+        };
 
+        /* 一次把所有開放中的場次配對完（舊版「組隊渡劫一時爽」） */
+        window.generateAllTeams = function() {
+            if (!can('draw')) { showToast('只有被授權的人可以抽籤配對'); return; }
+            const list = openEventsList();
+            if (!list.length) return showToast('目前沒有開放的活動');
+
+            /* 只有人數足夠的場次才抽，避免中途失敗 */
+            const ready = [];
+            const skipped = [];
+            list.forEach(e => {
+                const ev = (eventState.open || {})[e.key] || {};
+                const teamSize = Number(ev.teamSize) || state.selectedTeamSize || 2;
+                const n = playersForEvent(e.key).length;
+                if (n >= teamSize) ready.push(e.key);
+                else skipped.push({ key: e.key, n, teamSize });
+            });
+
+            if (!ready.length) {
+                return showToast('沒有場次人數足夠，至少要達到該場的隊伍人數');
+            }
+
+            const skipText = skipped.length
+                ? `\n\n（${skipped.length} 場人數不足會跳過：${skipped.map(s => fmtEventKey(s.key) + ' ' + s.n + '/' + s.teamSize + ' 人').join('、')}）`
+                : '';
+            window.showConfirm(
+                `確定要一次配對全部 ${ready.length} 場嗎？${skipText}`,
+                () => {
+                    const rounds = [...state.historyRounds];
+                    const addedCustom = [];
+                    let last = null;
+                    let done = 0;
+
+                    ready.forEach(key => {
+                        const res = buildRoundForEvent(key, rounds);
+                        if (!res.ok) return;
+                        if (res.restaurantData.name && res.restaurantData.name !== 'Google 地圖連結') {
+                            unhideRestaurantName(res.restaurantData.name);
+                            if (!state.customRestaurants.includes(res.restaurantData.name) &&
+                                !addedCustom.includes(res.restaurantData.name)) {
+                                addedCustom.push(res.restaurantData.name);
+                            }
+                        }
+                        mergeRoundIntoHistory(rounds, res.round);
+                        last = res.round;
+                        done++;
+                    });
+
+                    if (addedCustom.length) {
+                        set(DB_REFS.customRestaurants, [...state.customRestaurants, ...addedCustom]);
+                    }
+                    saveHistoryWithLimit(rounds);
+
+                    if (last) {
+                        state.currentSessionResult = last;
+                        renderCurrentResult(last);
+                        const sel = document.getElementById('drawEventSelect');
+                        if (sel && ready.includes(last.eventDate)) {
+                            window.selectDrawEvent(last.eventDate);
+                        }
+                    }
+                    renderDrawEventCards();
+                    showToast(`🔥 已配對 ${done} 場${skipped.length ? '，跳過 ' + skipped.length + ' 場' : ''}`);
+                },
+                null,
+                '🔥 組隊渡劫一時爽',
+                { okText: `確定全抽 ${ready.length} 場`, cancelText: '再想想', danger: true }
+            );
         };
 
         function clearCurrentResultUI() {
