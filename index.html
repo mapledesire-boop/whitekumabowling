@@ -1236,7 +1236,7 @@
     <!-- 報名區 -->
     <div class="box" id="signupBox" style="display:none;">
         <div class="section-header">
-            <h3>🙋 報名這次活動</h3>
+            <h3>🙋 活動報名處</h3>
             <span class="signup-count" id="signupCountLabel"></span>
         </div>
         <div id="signupContent">
@@ -3265,7 +3265,7 @@
                         <span style="font-size:0.74rem;color:var(--text-sub);font-weight:700;white-space:nowrap;">${escapeHtml(deadlineShort)}</span>
                     </summary>
                     <div class="reg-event-body">
-                        <div style="font-size:0.8rem;color:var(--text-sub);">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
+                        <div style="font-size:0.8rem;color:var(--text-sub);">🍽️ ${ev.restaurant ? escapeHtml(ev.restaurant) : '餐廳未定'}</div>
                         ${ev.drawDeadline
                             ? `<div style="font-size:0.76rem;color:var(--orange-text);margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
                             : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:var(--danger-text);font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
@@ -4067,7 +4067,8 @@
         function renderSignupEventCard(ev) {
             const st = signupCardState(ev);
             const sub = [];
-            if (ev.restaurant) sub.push('🍽️ ' + escapeHtml(ev.restaurant));
+            const restName2 = (ev && ev.restaurant) ? String(ev.restaurant).trim() : '';
+            sub.push('🍽️ ' + (restName2 ? escapeHtml(restName2) : '餐廳未定'));
             if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
             sub.push('👥 ' + st.total + ' 人');
 
@@ -4277,7 +4278,8 @@
                不要出現「🍽️ 18:00」這種碗盤配時間的怪組合）。
                抽籤時間／倒數／提醒都不顯示（那是管理端的事）。 */
             const infoBits = [];
-            if (ev && ev.restaurant) infoBits.push(`<span class="sg-info-item">🍽️ ${escapeHtml(ev.restaurant)}</span>`);
+            const restName = (ev && ev.restaurant) ? String(ev.restaurant).trim() : '';
+            infoBits.push(`<span class="sg-info-item">🍽️ ${restName ? escapeHtml(restName) : '餐廳未定'}</span>`);
             if (ev && ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
 
             /* 管理入口：權限控制，只有對應權限者才看得到 */
