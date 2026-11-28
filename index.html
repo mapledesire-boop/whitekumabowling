@@ -1431,7 +1431,48 @@
         </div>
     </div>
 
-    <!-- 6-1. 清空紀錄：安全確認彈窗 -->
+    <!-- 6-1. 刪除活動：安全確認彈窗 -->
+    <div id="deleteEventModal" class="modal-backdrop" style="display: none;">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3 style="color: var(--danger-text);">🗑 刪除活動</h3>
+                <button type="button" class="modal-close" onclick="closeDeleteEventModal()">✖</button>
+            </div>
+
+            <div style="background: var(--surface-3); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; line-height: 1.8; font-size: 0.86rem;">
+                <div style="font-weight: 900; color: var(--text-main);" id="delEventTitle">—</div>
+                <div style="color: var(--text-sub); font-size: 0.8rem; margin-top: 4px;" id="delEventMeta"></div>
+            </div>
+
+            <div style="background: var(--danger-bg); border: 2px solid var(--danger-border); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;">
+                <div style="font-size: 0.86rem; font-weight: 900; color: var(--danger-text); line-height: 1.7;">
+                    將一併刪除：
+                </div>
+                <div style="font-size: 0.84rem; color: var(--danger-text); margin-top: 8px; line-height: 1.9;">
+                    ・這場活動的報名表（<b id="delEventRegCount">0</b> 人）<br>
+                    ・活動本身（成員將看不到這場）
+                </div>
+            </div>
+
+            <label id="delEventHistoryWrap" style="display: none; align-items: flex-start; gap: 8px; font-size: 0.84rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px; cursor: pointer; line-height: 1.6;">
+                <input type="checkbox" id="delEventHistory" style="margin-top: 3px; width: 18px; height: 18px; flex: none;">
+                <span>同時刪除已抽出的對戰紀錄<br>
+                    <span style="font-size: 0.76rem; color: var(--text-faint); font-weight: 700;">預設不勾。勾了才會從歷史圖鑑移除</span>
+                </span>
+            </label>
+
+            <div style="background: var(--ok-bg); border: 1.5px solid var(--ok-border); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.8rem; color: var(--ok-text); font-weight: 800; line-height: 1.6;">
+                ✅ 刪除前會自動備份活動與報名資料。
+            </div>
+
+            <div class="btn-action">
+                <button type="button" class="action-btn btn-secondary" onclick="closeDeleteEventModal()">取消</button>
+                <button type="button" class="action-btn btn-danger" id="delEventSubmitBtn" style="flex: 1.2;" onclick="doDeleteEvent()">🗑 確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6-2. 清空紀錄：安全確認彈窗 -->
     <div id="clearRecordsModal" class="modal-backdrop" style="display: none;">
         <div class="modal-content" style="max-width: 440px;">
             <div class="modal-header">
@@ -2882,6 +2923,7 @@
                         <button class="signup-btn signup-btn-admin" style="padding:5px 12px;font-size:0.78rem;" onclick="loadEventRoster('${escapeJsStr(ev.key)}')">帶入抽籤</button>
                         <button class="reg-del" onclick="closeEventSignup('${escapeJsStr(ev.key)}')">關閉報名</button>
                         <button class="reg-del" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);" onclick="closeEventSignupAndClear('${escapeJsStr(ev.key)}')">關閉並清空報名</button>
+                        <button class="reg-del" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);font-weight:900;" onclick="openDeleteEventModal('${escapeJsStr(ev.key)}')">🗑 刪除活動</button>
                     </div>
                 </div>`;
             }).join('');
@@ -3143,6 +3185,102 @@
                     showToast('關閉失敗');
                 }
             });
+        };
+
+        /* ==================== 刪除活動（安全版） ====================
+           1. 顯示這場有多少人報名、是否已抽籤
+           2. 刪除前自動備份到 eventBackups/
+           3. 對戰紀錄預設保留，要另外勾選才刪
+        ============================================================ */
+        let __pendingDeleteEventKey = null;
+
+        window.openDeleteEventModal = function(key) {
+            if (!requirePerm('activity', '活動建立')) return;
+            const k = key || selectedEventKey();
+            if (!k) return showToast('請先選擇活動');
+            const ev = (eventState.open || {})[k] || {};
+            const regs = regListOf(k);
+            const drawn = hasDrawResultFor(k);
+            __pendingDeleteEventKey = k;
+
+            document.getElementById('delEventTitle').textContent = fmtEventKey(k);
+            const meta = [];
+            if (ev.restaurant) meta.push('🍽️ ' + ev.restaurant);
+            if (ev.mealTime) meta.push('⏰ ' + ev.mealTime);
+            if (Number(ev.teamSize)) meta.push('👥 ' + Number(ev.teamSize) + ' 人一組');
+            document.getElementById('delEventMeta').textContent = meta.join('　') || '（未設定餐廳與用餐時間）';
+            document.getElementById('delEventRegCount').textContent = regs.length;
+
+            const wrap = document.getElementById('delEventHistoryWrap');
+            const cb = document.getElementById('delEventHistory');
+            if (drawn) {
+                wrap.style.display = 'flex';
+                cb.checked = false;
+            } else {
+                wrap.style.display = 'none';
+                cb.checked = false;
+            }
+
+            const btn = document.getElementById('delEventSubmitBtn');
+            if (btn) btn.textContent = '🗑 確定刪除';
+            document.getElementById('deleteEventModal').style.display = 'flex';
+        };
+
+        window.closeDeleteEventModal = function() {
+            document.getElementById('deleteEventModal').style.display = 'none';
+            __pendingDeleteEventKey = null;
+        };
+
+        window.doDeleteEvent = async function() {
+            if (!requirePerm('activity', '活動建立')) return;
+            const k = __pendingDeleteEventKey;
+            if (!k) return showToast('找不到要刪除的活動');
+            const ev = (eventState.open || {})[k] || {};
+            const cb = document.getElementById('delEventHistory');
+            const alsoHistory = !!(cb && cb.checked);
+            const btn = document.getElementById('delEventSubmitBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '備份中…'; }
+
+            try {
+                /* 1. 備份 */
+                const openedAt = Number(ev.openedAt || 0);
+                const relatedRounds = (state.historyRounds || []).filter(r => {
+                    const src = Number(r.sourceOpenedAt || 0);
+                    if (src > 0) return src === openedAt;      // 新版：只認同一場
+                    return r.eventDate === k;                   // 舊版：靠日期
+                });
+                const backup = {
+                    at: Date.now(),
+                    kind: 'delete-event',
+                    by: (authState.user && (authState.user.email || authState.user.uid)) || 'unknown',
+                    eventKey: k,
+                    event: ev,
+                    registrations: regState.events && regState.events[k] ? regState.events[k] : {},
+                    rounds: relatedRounds
+                };
+                await set(ref(db, 'eventBackups/' + Date.now()), backup);
+
+                /* 2. 刪報名 + 活動 */
+                await remove(ref(db, `registrations/${k}`));
+                await remove(ref(db, `openEvents/${k}`));
+
+                /* 3. 視需要刪對戰紀錄 */
+                if (alsoHistory && relatedRounds.length) {
+                    const ids = new Set(relatedRounds.map(r => JSON.stringify(r)));
+                    const kept = (state.historyRounds || []).filter(r => !ids.has(JSON.stringify(r)));
+                    await set(DB_REFS.history, kept);
+                }
+
+                if (btn) btn.textContent = '✅ 已刪除';
+                showToast(alsoHistory
+                    ? `已刪除活動與 ${relatedRounds.length} 筆對戰紀錄`
+                    : '已刪除活動（對戰紀錄已保留）');
+                setTimeout(() => closeDeleteEventModal(), 700);
+            } catch (e) {
+                console.error('刪除活動失敗:', e);
+                if (btn) { btn.disabled = false; btn.textContent = '🗑 重試刪除'; }
+                showToast('刪除失敗：' + (e && e.message ? e.message : '未知錯誤'));
+            }
         };
 
         /* 補設 / 修改某場活動的報名截止時間 */
