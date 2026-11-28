@@ -2736,32 +2736,13 @@
                 .sort((a, b) => String(a.key).localeCompare(String(b.key)));
         }
 
-        /* 多場次時記錄「目前展開哪一場」；null = 顯示場次清單 */
-        const signupState = { expandedKey: null };
-
+        /* 單場 → 直接是那一場；多場 → 沒有「目前選取」的概念（清單各自切換） */
         function selectedEventKey() {
             const list = openEventsList();
             if (!list.length) return null;
-            /* 使用者展開某場 → 就是那一場 */
-            if (signupState.expandedKey && list.some(e => e.key === signupState.expandedKey)) {
-                return signupState.expandedKey;
-            }
-            /* 只有一場 → 直接用它 */
             if (list.length === 1) return list[0].key;
-            /* 多場但清單模式 → 沒有「目前選取」的概念 */
             return null;
         }
-
-        /* 開啟某一場（多場次清單點進去） */
-        window.expandSignupEvent = function (key) {
-            signupState.expandedKey = key;
-            renderSignup();
-        };
-
-        window.collapseSignupEvent = function () {
-            signupState.expandedKey = null;
-            renderSignup();
-        };
 
         function selectedEventObj() {
             const k = selectedEventKey();
@@ -4099,10 +4080,7 @@
                     : `${list.length} 人已報名`;
             }
 
-            // 多場次時，卡片上方顯示「返回清單」
-            const picker = (list0.length > 1)
-                ? `<button type="button" class="sg-back" onclick="collapseSignupEvent()">← 返回場次清單</button>`
-                : '';
+            const picker = '';
 
             const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
             const baseSet = new Set(baseList.map(n => String(n).trim()));
