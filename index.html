@@ -4100,13 +4100,8 @@
                 </div>
                 <span class="sg-ev-ind ${st.indClass}" data-role="ind">${st.ind}</span>
             </button>`;
-            /* 提醒連結要放在 button 外面（a 不能包在 button 裡），
-               只有還沒抽籤的場次才需要提醒 */
-            const remindUrl = st.locked ? '' : generateDrawReminderUrl(st.key);
-            const remindRow = remindUrl
-                ? `<div class="sg-ev-remind-row"><a href="${remindUrl}" target="_blank" rel="noopener" class="sg-dl-remind">🔔 加到行事曆：${escapeHtml(st.remain)}後抽籤</a></div>`
-                : '';
-            return `<div class="sg-ev-wrap">${card}${remindRow}</div>`;
+            /* 卡片下方不再放抽籤提醒（抽籤時間屬管理端資訊） */
+            return `<div class="sg-ev-wrap">${card}</div>`;
         }
 
         /* 就地更新單張卡：只改這張的樣式與文字，不重繪整區（避免頁面滑動） */
@@ -4168,24 +4163,7 @@
             const ariaEl = el;
             ariaEl.setAttribute('aria-label', fmtEventKey(key) + ' ' + st.badge);
 
-            /* 提醒列跟著狀態更新：抽籤後就不該再叫人加行事曆 */
-            const wrap = el.closest('.sg-ev-wrap');
-            if (wrap) {
-                const oldRow = wrap.querySelector('.sg-ev-remind-row');
-                const url = st.locked ? '' : generateDrawReminderUrl(key);
-                if (!url) {
-                    if (oldRow) oldRow.remove();
-                } else {
-                    const nextHtml = `<a href="${url}" target="_blank" rel="noopener" class="sg-dl-remind">🔔 加到行事曆：${escapeHtml(st.remain)}後抽籤</a>`;
-                    if (oldRow) oldRow.innerHTML = nextHtml;
-                    else {
-                        const row = document.createElement('div');
-                        row.className = 'sg-ev-remind-row';
-                        row.innerHTML = nextHtml;
-                        wrap.appendChild(row);
-                    }
-                }
-            }
+            /* 卡片下方不再有抽籤提醒列，無需維護 */
         }
 
         /* 切換：未報名 → 直接報名；已報名/被預選 → 先跳確認視窗再取消 */
