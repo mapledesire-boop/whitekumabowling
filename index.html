@@ -1191,10 +1191,12 @@
                     <input type="time" id="newEventMealTime" value="18:00">
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
-                    <label>⏳ 報名截止（自動抽籤時間，可留空）</label>
+                    <label>⏳ 報名截止（必填・到時間自動抽籤）</label>
                     <input type="datetime-local" id="newEventDrawDeadline">
                     <p style="font-size:0.72rem;color:#9CA3AF;margin:6px 0 0 0;line-height:1.5;">
-                        填了就代表「到這個時間截止報名並自動抽籤」。留空則照舊：新開放就馬上抽。
+                        截止前：大家都可以自由報名、自行取消、隨時改回來。<br>
+                        截止後：名單鎖定，系統自動抽籤完成配對。<br>
+                        建議設在活動前一天晚上。
                     </p>
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
@@ -1255,9 +1257,7 @@
         </div>
 
         <div class="draw-mode-row" id="drawModeRow" data-perm="admin" style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
-            <span style="font-size:0.82rem;font-weight:800;color:#475569;">抽籤模式</span>
-            <button type="button" id="btnModeManual" class="mode-btn" onclick="setDrawMode('manual')">✋ 手動</button>
-            <button type="button" id="btnModeAuto" class="mode-btn" onclick="setDrawMode('auto')">🤖 自動</button>
+            <span style="font-size:0.82rem;font-weight:800;color:#475569;">⏳ 截止前手動調整 ・ 截止後自動抽籤</span>
             <span id="drawModeHint" style="font-size:0.74rem;color:#94A3B8;"></span>
         </div>
     </div>
@@ -1332,8 +1332,13 @@
             <div style="display:flex;gap:8px;margin-top:16px;">
                 <button type="button" class="action-btn btn-primary" style="flex:1;" onclick="confirmNickname()">✅ 確定</button>
             </div>
-            <p style="font-size:0.74rem;color:#9CA3AF;margin:12px 0 0 0;text-align:center;">
-                同一個暱稱只能綁定一個 Google 帳號
+            <div style="display:flex;gap:8px;margin-top:10px;">
+                <button type="button" class="action-btn" style="flex:1;background:#F1F5F9;color:#334155;border:1.5px solid #CBD5E1;" onclick="closeNicknameGate()">稍後再選</button>
+                <button type="button" class="action-btn" style="flex:1;background:#FEF2F2;color:#B91C1C;border:1.5px solid #FCA5A5;" onclick="logoutForNickname()">登入錯帳號？重登</button>
+            </div>
+            <p style="font-size:0.74rem;color:#9CA3AF;margin:12px 0 0 0;text-align:center;line-height:1.6;">
+                同一個暱稱只能綁定一個 Google 帳號<br>
+                選錯了嗎？關閉後可在右上角「更改暱稱」重新選
             </p>
         </div>
     </div>
@@ -2102,6 +2107,16 @@
             const teamSize = sizeEl ? Number(sizeEl.getAttribute('data-size')) || 2 : 2;
             try {
                 const deadlineMs = dl && dl.value ? new Date(dl.value).getTime() : 0;
+                if (!(deadlineMs > 0)) {
+                    showToast('請設定報名截止時間（截止後才會自動抽籤）');
+                    if (dl) dl.focus();
+                    return;
+                }
+                if (deadlineMs <= Date.now()) {
+                    showToast('截止時間不能早於現在');
+                    if (dl) dl.focus();
+                    return;
+                }
                 const payload = {
                     eventDate: key,
                     restaurant: (rest && rest.value ? rest.value.trim() : ''),
@@ -2111,11 +2126,9 @@
                     openedAt: Date.now(),
                     openedBy: (myNickname() || (authState.user && authState.user.displayName) || 'admin')
                 };
-                if (deadlineMs > 0) payload.drawDeadline = deadlineMs;
+                payload.drawDeadline = deadlineMs;
                 await set(ref(db, `openEvents/${key}`), payload);
-                showToast(deadlineMs > 0
-                    ? `已建立 ${fmtEventKey(key)}，將於 ${fmtDeadline(deadlineMs)} 自動抽籤`
-                    : `已建立並開放 ${fmtEventKey(key)}`);
+                showToast(`已開放 ${fmtEventKey(key)}\n將於 ${fmtDeadline(deadlineMs)} 截止並自動抽籤`);
                 newEventMembers = new Set();
                 renderNewEventMembers();
                 d.value = '';
@@ -2189,9 +2202,8 @@
             return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
         }
 
-        /* 自動模式：有截止日 → 到截止才抽；沒截止日 → 新開放就抽 */
+        /* 截止日一到就自動抽籤（不再依賴手動/自動開關） */
         async function maybeAutoDraw(prevOpen) {
-            if (settingsState.drawMode !== 'auto') return;
             if (!hasAnyAdminPerm()) return;
             const now = eventState.open || {};
             const nowMs = Date.now();
@@ -2200,8 +2212,7 @@
                 const already = (state.historyRounds || []).some(r => r.eventDate === key);
                 if (already) return false;
                 const dl = Number(ev.drawDeadline || 0);
-                if (dl > 0) return nowMs >= dl;          // 有截止日：時間到了才抽
-                return !prevOpen[key];                    // 沒截止日：新開放才抽
+                return dl > 0 && nowMs >= dl;            // 只有設了截止日且已到才抽
             });
             for (const key of pending) {
                 const ev = now[key] || {};
@@ -2220,9 +2231,10 @@
         function startDeadlineWatcher() {
             if (deadlineTimer) clearInterval(deadlineTimer);
             deadlineTimer = setInterval(() => {
-                if (settingsState.drawMode !== 'auto') return;
                 if (!hasAnyAdminPerm()) return;
                 maybeAutoDraw(eventState.open || {});
+                renderSignup();
+                renderDrawModeUI();
             }, 30000);
         }
 
@@ -2296,7 +2308,10 @@
                         <span class="signup-count">${regs.length} 人</span>
                     </div>
                     <div style="font-size:0.8rem;color:#6B7280;margin-top:6px;">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
-                    ${ev.drawDeadline ? `<div style="font-size:0.76rem;color:#C2410C;margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : ''}</div>` : ''}
+                    ${ev.drawDeadline
+                        ? `<div style="font-size:0.76rem;color:#C2410C;margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
+                        : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:#B91C1C;font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
+                    }
                     <div style="font-size:0.78rem;color:#374151;margin-top:6px;line-height:1.6;">${names}</div>
                     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
                         <button class="signup-btn signup-btn-admin" style="padding:5px 12px;font-size:0.78rem;" onclick="loadEventRoster('${escapeJsStr(ev.key)}')">帶入抽籤</button>
@@ -2410,9 +2425,16 @@
                         <span>${PERM_LABELS[k]}</span>
                     </label>`;
                 }).join('');
+                const isMe = authState.user && authState.user.uid === uid;
+                const isRoot = uid === (authState.user ? authState.user.uid : '');
                 return `<div class="perm-row">
-                    <div class="perm-who">${escapeHtml(who)}</div>
-                    <div class="perm-mail">${escapeHtml(m.email || '')}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                        <div style="min-width:0;flex:1;">
+                            <div class="perm-who">${escapeHtml(who)}${isMe ? ' <span style="font-size:0.7rem;color:#0369A1;">（你）</span>' : ''}</div>
+                            <div class="perm-mail">${escapeHtml(m.email || '')}</div>
+                        </div>
+                        <button type="button" class="btn-danger" style="padding:4px 10px;font-size:0.72rem;white-space:nowrap;flex:none;" onclick="removeMemberAccount('${escapeJsStr(uid)}')">🗑 刪除</button>
+                    </div>
                     <div class="perm-checks">${checks}</div>
                 </div>`;
             }).join('');
@@ -2433,6 +2455,41 @@
                 input.checked = !on;
                 label.classList.toggle('on', !on);
             }
+        };
+
+        /* 刪除成員帳號（清 members / permissions / 各活動報名） */
+        window.removeMemberAccount = async function(uid) {
+            if (!authState.isAdmin) { showToast('只有總管理員可以刪除帳號'); return; }
+            if (authState.user && authState.user.uid === uid) {
+                showToast('不能刪除自己的帳號');
+                return;
+            }
+            const all = memberState.members || {};
+            const m = all[uid] || {};
+            const who = m.nickname || m.realName || m.email || uid.slice(0, 10);
+            window.showConfirm(
+                `確定要刪除「${who}」嗎？\n\n會一併清除：\n・暱稱綁定\n・所有權限設定\n・各場活動的報名紀錄\n\n（Google 帳號本身不會被刪，他之後重新登入可以再選一次暱稱）`,
+                async () => {
+                    try {
+                        await remove(ref(db, `members/${uid}`));
+                        await remove(ref(db, `permissions/${uid}`));
+                        // 清各場報名
+                        const regs = regState.events || {};
+                        for (const key of Object.keys(regs)) {
+                            if (regs[key] && regs[key][uid]) {
+                                await remove(ref(db, `registrations/${key}/${uid}`));
+                            }
+                        }
+                        showToast(`已刪除「${who}」`);
+                        renderPermMemberList();
+                        renderMemberAdminList();
+                        renderSignup();
+                    } catch (e) {
+                        console.error('刪除成員失敗:', e);
+                        showToast('刪除失敗：' + (e && e.code ? e.code : '未知錯誤'));
+                    }
+                }
+            );
         };
 
         window.openPermissionModal = function() {
@@ -2499,6 +2556,32 @@
                 } catch (e) {
                     console.error('關閉失敗:', e);
                     showToast('關閉失敗');
+                }
+            });
+        };
+
+        /* 補設 / 修改某場活動的報名截止時間 */
+        window.setEventDeadline = function(key) {
+            if (!can('activity') && !authState.isAdmin) { showToast('你沒有修改活動的權限'); return; }
+            const ev = (eventState.open || {})[key] || {};
+            const cur = Number(ev.drawDeadline || 0);
+            const def = cur > 0 ? new Date(cur) : new Date(Date.now() + 86400000);
+            const p = n => String(n).padStart(2, '0');
+            const val = `${def.getFullYear()}-${p(def.getMonth() + 1)}-${p(def.getDate())}T${p(def.getHours())}:${p(def.getMinutes())}`;
+            const input = window.prompt(
+                `設定「${fmtEventKey(key)}」的報名截止時間\n格式：YYYY-MM-DDTHH:MM\n（截止後自動抽籤並鎖定名單）`,
+                val
+            );
+            if (input === null) return;
+            const ms = new Date(input).getTime();
+            if (!(ms > 0)) { showToast('時間格式不正確'); return; }
+            if (ms <= Date.now()) { showToast('截止時間不能早於現在'); return; }
+            window.showConfirm(`確定將截止時間設為 ${fmtDeadline(ms)}？`, async () => {
+                try {
+                    await update(ref(db, `openEvents/${key}`), { drawDeadline: ms });
+                    showToast(`已設定截止：${fmtDeadline(ms)}`);
+                } catch (e) {
+                    showToast('設定失敗');
                 }
             });
         };
@@ -2623,6 +2706,24 @@
             }
         };
 
+        window.closeNicknameGate = function() {
+            const gate = document.getElementById('nicknameGate');
+            if (gate) gate.style.display = 'none';
+            showToast('已關閉。要設定時再到右上角選「更改暱稱」');
+        };
+
+        window.logoutForNickname = function() {
+            window.showConfirm('要登出並換另一個 Google 帳號嗎？', async () => {
+                try {
+                    const gate = document.getElementById('nicknameGate');
+                    if (gate) gate.style.display = 'none';
+                    await signOutUser();
+                } catch (e) {
+                    showToast('登出失敗');
+                }
+            });
+        };
+
         window.changeNickname = function() {
             const sel = document.getElementById('nicknameSelect');
             const custom = document.getElementById('nicknameCustomInput');
@@ -2685,6 +2786,42 @@
             if (isNaN(dt.getTime())) return key;
             const wd = ['日', '一', '二', '三', '四', '五', '六'][dt.getDay()];
             return `${datePart} (${wd}) ${timePart}`;
+        }
+
+        /* ===== 報名截止 / 自動抽籤時間邏輯 ===== */
+        function eventDeadlineMs(key) {
+            const ev = (eventState.open || {})[key];
+            if (!ev) return 0;
+            const dl = Number(ev.drawDeadline || 0);
+            return dl > 0 ? dl : 0;
+        }
+
+        /* 報名是否已截止（有設截止日且已過，或已有抽籤結果） */
+        function isSignupLocked(key) {
+            if (!key) return false;
+            const dl = eventDeadlineMs(key);
+            if (dl > 0 && Date.now() >= dl) return true;
+            const hasResult = (state.historyRounds || []).some(r => r.eventDate === key);
+            return hasResult;
+        }
+
+        function remainText(key) {
+            const dl = eventDeadlineMs(key);
+            if (!dl) return '';
+            let ms = dl - Date.now();
+            if (ms <= 0) return '已截止';
+            const d = Math.floor(ms / 86400000);
+            const h = Math.floor((ms % 86400000) / 3600000);
+            const mi = Math.floor((ms % 3600000) / 60000);
+            if (d > 0) return `${d} 天 ${h} 小時`;
+            if (h > 0) return `${h} 小時 ${mi} 分`;
+            return `${mi} 分`;
+        }
+
+        function deadlineText(key) {
+            const dl = eventDeadlineMs(key);
+            if (!dl) return '';
+            return fmtDeadline(dl);
         }
 
         function regListOf(eventKey) {
@@ -2762,8 +2899,12 @@
                 ? baseChips + regChips
                 : '<div class="signup-empty">目前尚無人報名</div>';
 
+            const locked = isSignupLocked(key);
+            const dlText = deadlineText(key);
             let actions = '';
-            if (!authState.user) {
+            if (locked) {
+                actions = `<div class="signup-empty" style="color:#B91C1C;font-weight:700;">🔒 報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}，名單已鎖定</div>`;
+            } else if (!authState.user) {
                 actions = `<button class="signup-btn signup-btn-join" onclick="signInWithGoogle()">用 Google 登入後報名</button>`;
             } else if (mine) {
                 actions = `<button class="signup-btn signup-btn-cancel" onclick="cancelMySignup()">取消我的報名</button>`;
@@ -2788,6 +2929,7 @@
                         ${meLine}
                     </div>
                     <div class="signup-meta">${ev && ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}${ev && ev.mealTime ? '　⏰ ' + escapeHtml(ev.mealTime) : ''}</div>
+                    ${dlText ? `<div class="signup-meta" style="color:${locked ? '#B91C1C' : '#C2410C'};font-weight:800;">⏳ 報名截止 ${escapeHtml(dlText)}${locked ? '（已截止）' : `（還可修改，倒數 ${escapeHtml(remainText(key))}）`}</div>` : ''}
                     <div class="signup-list">${chips}</div>
                     <div class="signup-actions">${actions}</div>
                 </div>`;
@@ -2800,6 +2942,10 @@
             if (!nickname) { showToast('請先登入後再報名'); return; }
             const key = selectedEventKey();
             if (!key) { showToast('目前沒有開放的活動'); return; }
+            if (isSignupLocked(key)) {
+                showToast('報名已截止，無法再變更');
+                return;
+            }
             try {
                 await set(ref(db, `registrations/${key}/${u.uid}`), {
                     name: nickname,
@@ -2819,6 +2965,10 @@
             if (!u) return;
             const key = selectedEventKey();
             if (!key) return;
+            if (isSignupLocked(key)) {
+                showToast('報名已截止，無法取消。請聯繫管理員');
+                return;
+            }
             window.showConfirm('確定要取消這次報名嗎？', async () => {
                 try {
                     await remove(ref(db, `registrations/${key}/${u.uid}`));
@@ -4267,22 +4417,17 @@
         }
 
         /* ==================== 抽籤模式（手動 / 自動） ==================== */
-        window.setDrawMode = function(mode) {
-            if (!authState.isAdmin) { showToast('只有總管理員可以切換抽籤模式'); return; }
-            settingsState.drawMode = mode === 'auto' ? 'auto' : 'manual';
-            set(DB_REFS.settings, { drawMode: settingsState.drawMode });
-            renderDrawModeUI();
-            showToast(settingsState.drawMode === 'auto' ? '已切換為自動抽籤' : '已切換為手動抽籤');
-        };
-
         function renderDrawModeUI() {
-            const m = settingsState.drawMode === 'auto' ? 'auto' : 'manual';
-            const bm = document.getElementById('btnModeManual');
-            const ba = document.getElementById('btnModeAuto');
-            if (bm) bm.classList.toggle('on', m === 'manual');
-            if (ba) ba.classList.toggle('on', m === 'auto');
             const hint = document.getElementById('drawModeHint');
-            if (hint) hint.textContent = m === 'auto' ? '自動：開放活動後自動抽籤' : '手動：由具抽籤權限者按鈕觸發';
+            if (!hint) return;
+            const sel = document.getElementById('drawEventSelect');
+            const key = sel ? sel.value : '';
+            if (!key) { hint.textContent = ''; return; }
+            const dl = eventDeadlineMs(key);
+            if (!dl) { hint.textContent = '此場次沒設截止日，需手動抽籤'; return; }
+            hint.textContent = isSignupLocked(key)
+                ? `已過 ${fmtDeadline(dl)}，可手動補抽`
+                : `還可修改報名，倒數 ${remainText(key)}`;
         }
 
         /* 該場次的出賽名單 = 基本隊員 + 已報名者（去重、保序） */
