@@ -2392,7 +2392,7 @@
         const authState = { user: null, isAdmin: false, perms: {}, ready: false };
 
         /* 可切割的功能權限 */
-        const PERM_KEYS = ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'trainer', 'theme'];
+        const PERM_KEYS = ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'matchusage', 'review', 'history', 'trainer', 'theme'];
         const PERM_LABELS = {
             draw: '🎲 抽籤配對',
             activity: '📅 活動建立',
@@ -2400,6 +2400,7 @@
             rookie: '🔰 新手保護期',
             vehicle: '🚗 車輛管理',
             pool: '🎯 對戰場次管理',
+            matchusage: '🎳 本次場次設定',
             review: '⭐ 餐廳評價管理',
             history: '📜 歷史紀錄編輯',
             trainer: '👥 登場訓練家管理',
@@ -2507,6 +2508,11 @@
             renderMyAdminBox();
             applyAdminHubItems();
             renderDrawModeUI();
+            /* 「本次場次」按鈕不屬於 data-perm，單獨依權限顯示 */
+            const muBtn = document.getElementById('btnUpcomingMatchUsage');
+            if (muBtn) muBtn.classList.toggle('perm-hidden', !can('matchusage'));
+            const muModal = document.getElementById('upcomingModal');
+            if (muModal && !can('matchusage')) muModal.style.display = 'none';
         }
 
         /* 成員是否擁有任何後台相關權限 */
@@ -4988,6 +4994,8 @@
         function updateUpcomingUsageUI() {
             const btn = document.getElementById('btnUpcomingMatchUsage');
             if (!btn) return;
+            /* 沒有「本次場次設定」權限就不要看到這顆按鈕 */
+            btn.classList.toggle('perm-hidden', !can('matchusage'));
             const usage = getUpcomingUsageValue();
             const totalExtra = (usage.bonus || 0) + (usage.encore || 0) + (usage.beavo || 0);
             const total = (usage.base || 0) + totalExtra;
@@ -5020,7 +5028,7 @@
         window.handleUpcomingUsageClick = function() {
             const target = getUpcomingTargetRound();
             if (!target) return showToast("目前沒有預訂的對戰場次可供設定！");
-            if (!requirePerm('pool','場次管理')) return;
+            if (!requirePerm('matchusage','本次場次設定')) return;
 
             const usage = getUpcomingUsageValue();
             document.getElementById('modalBaseMatchText').innerText = usage.base > 0 ? `${usage.base} 場` : '未設定';
@@ -5064,7 +5072,7 @@
         }
 
         window.submitMatchInput = function(valOverride) {
-            if (!requirePerm('pool','場次管理')) return;
+            if (!requirePerm('matchusage','本次場次設定')) return;
             let valStr = valOverride !== undefined ? String(valOverride) : document.getElementById('matchInputVal').value.trim();
             if (valStr === '') return;
             const num = parseInt(valStr, 10);
@@ -5139,6 +5147,7 @@
         window.confirmMatchInput = function() { submitMatchInput(); };
 
         window.clearUpcomingUsageAndBonus = function() {
+            if (!requirePerm('matchusage','本次場次設定')) return;
             const usage = getUpcomingUsageValue();
             if (usage.base > 0) releaseMatchPools(usage.base, usage.baseDeductions.length > 0 ? usage.baseDeductions : usage.basePoolId);
             if (usage.bonus > 0) releaseMatchPools(usage.bonus, usage.bonusDeductions.length > 0 ? usage.bonusDeductions : usage.bonusPoolId);
