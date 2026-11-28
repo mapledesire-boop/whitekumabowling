@@ -2945,11 +2945,15 @@
         async function autoDrawForEvent(key, ev, players) {
             const evSize = (ev && Number(ev.teamSize)) ? Number(ev.teamSize) : (state.selectedTeamSize || 2);
             const pairingRes = drawPairingAlgorithm(players, evSize, key);
+            /* 餐廳要跟手動抽籤走同一套解析，否則圖鑑會顯示整串網址、也沒有地圖連結 */
+            const rd = ev.restaurant
+                ? parseRestaurantInput(String(ev.restaurant).trim())
+                : { name: '', url: '' };
             const newRound = {
                 eventDate: key,
                 sourceOpenedAt: Number(ev.openedAt || 0),
-                restaurantName: ev.restaurant || '',
-                mapUrl: '',
+                restaurantName: rd.name,
+                mapUrl: rd.url,
                 mealTime: ev.mealTime || '',
                 teams: pairingRes.teams,
                 bye: pairingRes.bye,
@@ -2960,14 +2964,8 @@
             };
             state.currentSessionResult = newRound;
             renderCurrentResult(newRound);
-            /* 同一天若已有「舊版紀錄」（沒有 sourceOpenedAt），視為同一場次，直接取代，
-               避免重開活動後又疊一筆重複的日期。 */
-            const rounds = [...(state.historyRounds || [])];
-            const legacyIdx = rounds.findIndex(r =>
-                r.eventDate === key && !Number(r.sourceOpenedAt || 0));
-            if (legacyIdx >= 0) rounds[legacyIdx] = { ...rounds[legacyIdx], ...newRound };
-            else rounds.push(newRound);
-            saveHistoryWithLimit(rounds);
+            /* 同一場（eventDate 相同）一律取代，重開活動不會留下第二筆 */
+            saveHistoryWithLimit(mergeRoundIntoHistory([...state.historyRounds], newRound));
             showToast(`🤖 已自動完成 ${fmtEventKey(key)} 抽籤`);
         }
 
@@ -3673,17 +3671,10 @@
         }
 
         /* 這場活動是否已抽出結果
-           關鍵：不能只比日期字串！同一日期可以重複開活動、重複抽籤。
-           有 sourceOpenedAt 的紀錄才算這「這一次」的抽籤結果。 */
+           eventDate 已含時間，所以 eventDate 相同就是同一場；
+           重開活動只是換 openedAt，不該被當成「還沒抽」。 */
         function hasDrawResultFor(key) {
-            const ev = (eventState.open || {})[key] || {};
-            const openedAt = Number(ev.openedAt || 0);
             const rounds = state.historyRounds || [];
-            if (openedAt > 0) {
-                // 新版流程：只認同一場（openedAt 相同）抽出的結果
-                return rounds.some(r => Number(r.sourceOpenedAt || 0) === openedAt);
-            }
-            // 舊資料沒有 openedAt：退回日期比對
             return rounds.some(r => r.eventDate === key);
         }
 
@@ -3691,7 +3682,7 @@
             const dl = eventDeadlineMs(key);
             if (!dl) return '';
             let ms = dl - Date.now();
-            if (ms <= 0) return '已截止';
+            if (ms <= 0) return '已抽籤';
             const d = Math.floor(ms / 86400000);
             const h = Math.floor((ms % 86400000) / 3600000);
             const mi = Math.floor((ms % 3600000) / 60000);
@@ -3745,7 +3736,7 @@
             const k = selectedEventKey();
             if (!k) return;
             const ms = eventDeadlineMs(k);
-            el.textContent = (ms > 0 && Date.now() < ms) ? remainText(k) : '已截止';
+            el.textContent = (ms > 0 && Date.now() < ms) ? remainText(k) : '仍可報名';
         }
 
         /* 多場次清單：一場一張卡。整張卡可點，點了就切換報名狀態 */
@@ -3789,11 +3780,12 @@
 
             let badge, badgeClass, ind, indClass, hint;
             if (locked) {
-                badge = joined ? '✅ 已報名・已截止' : '🔒 已截止';
-                badgeClass = joined ? 'ok' : 'muted';
-                ind = joined ? '✓' : '🔒';
-                indClass = joined ? 'ok' : 'muted';
-                hint = '已截止，名單鎖定';
+                /* 截止 = 已抽籤。仍可報名，晚報名會自動補進圖鑑 */
+                badge = joined ? '✅ 已報名・已抽籤' : '🎲 已抽籤';
+                badgeClass = joined ? 'ok' : 'wait';
+                ind = joined ? '✓' : '＋';
+                indClass = joined ? 'ok' : 'wait';
+                hint = joined ? '點一下取消報名' : '點一下報名（會補進圖鑑）';
             } else if (!myUid) {
                 badge = '👋 未登入';
                 badgeClass = 'muted';
@@ -3830,8 +3822,8 @@
             if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
             sub.push('👥 ' + st.total + ' 人');
 
-            /* 整張卡就是按鈕；已截止則不可點 */
-            const disabled = st.locked ? ' disabled' : '';
+            /* 整張卡就是按鈕；截止後仍可點（晚報名會補進圖鑑） */
+            const disabled = '';
             return `<button type="button" class="sg-ev-card${st.joined ? ' is-joined' : ''}${st.locked ? ' is-locked' : ''}"
                         data-evkey="${escapeHtml(st.key)}"
                         onclick="toggleSignup('${escapeJsStr(st.key)}')"${disabled}
@@ -3842,7 +3834,11 @@
                         <span class="sg-ev-badge ${st.badgeClass}" data-role="badge">${st.badge}</span>
                     </div>
                     <div class="sg-ev-sub">${sub.join('　')}</div>
-                    ${st.dlText && !st.locked ? `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(st.remain)}</div>` : ''}
+                    ${st.dlText
+                        ? (st.locked
+                            ? `<div class="sg-ev-dl">🎲 已抽籤${st.joined ? '' : '・仍可報名'}</div>`
+                            : `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(st.remain)}</div>`)
+                        : ''}
                     <div class="sg-ev-hint" data-role="hint">${escapeHtml(st.hint)}</div>
                 </div>
                 <span class="sg-ev-ind ${st.indClass}" data-role="ind">${st.ind}</span>
@@ -3860,7 +3856,7 @@
             const st = signupCardState(ev);
             el.classList.toggle('is-joined', st.joined);
             el.classList.toggle('is-locked', st.locked);
-            el.disabled = st.locked;
+            el.disabled = false;   // 截止後仍可報名
 
             const badge = el.querySelector('[data-role="badge"]');
             if (badge) { badge.className = 'sg-ev-badge ' + st.badgeClass; badge.textContent = st.badge; }
@@ -3875,7 +3871,6 @@
         /* 切換：未報名 → 直接報名；已報名/被預選 → 先跳確認視窗再取消 */
         window.toggleSignup = async function (key) {
             if (!authState.user) { signInWithGoogle(); return; }
-            if (isSignupLocked(key)) { showToast('報名已截止，無法再變更'); return; }
 
             if (isInRoster(key)) {
                 const selfJoined = amIRegistered(key);
@@ -3895,6 +3890,9 @@
                                 name: myNickname() || u.displayName || '',
                                 at: Date.now()
                             });
+                            /* 已抽籤的場次要同步把名字從圖鑑拿掉，不然會留一個空位 */
+                            const myName = myNickname() || u.displayName || '';
+                            if (myName) removePlayerFromRound(key, myName);
                             patchSignupCard(key);
                             showToast('已取消報名');
                         } catch (e) {
@@ -4000,22 +3998,22 @@
             if (!authState.user) {
                 myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="signInWithGoogle()">👋 你還沒登入　<span class="sg-me-tap-hint">點一下登入</span></button>`;
             } else if (mine) {
-                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 你已報名${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
+                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 你已報名${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止抽籤</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
             } else if (inRoster) {
-                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 已報名（管理員預選）${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
-            } else if (locked) {
-                myStatus = `<div class="sg-me sg-me-out">🔒 你沒有報到名</div>`;
+                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 已報名（管理員預選）${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止抽籤</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
             } else {
-                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="toggleSignup('${kJs}')">🙋 你還沒報名<span class="sg-me-tap-hint">點一下報名</span></button>`;
+                /* 截止後一樣可以報名，只是會變成「補進已抽出的圖鑑」 */
+                const lateHint = locked ? '點一下報名（會補進圖鑑）' : '點一下報名';
+                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="toggleSignup('${kJs}')">🙋 你還沒報名<span class="sg-me-tap-hint">${lateHint}</span></button>`;
             }
 
             /* ── 主要動作按鈕 ── */
             let actions = '';
             if (locked) {
                 const reason = dlReached
-                    ? `報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}`
+                    ? `已於${dlText ? ' ' + escapeHtml(dlText) + ' ' : ''}抽籤`
                     : '這場已經抽出對戰結果';
-                actions = `<div class="sg-locked">🔒 ${reason}，名單已鎖定</div>`;
+                actions = `<div class="sg-locked">🎲 ${reason}，仍可報名（會補進圖鑑）</div>`;
             } else if (inRoster) {
                 actions = '';
             } else {
@@ -4031,9 +4029,11 @@
 
             const deadlineBox = dlText
                 ? `<div class="sg-deadline${locked ? ' locked' : ''}">
-                     <span class="sg-dl-label">${locked ? '🔒 已截止' : '⏳ 截止'}</span>
+                     <span class="sg-dl-label">${locked ? '🎲 已抽籤' : '⏳ 抽籤時間'}</span>
                      <span class="sg-dl-time">${escapeHtml(dlText)}</span>
-                     ${locked ? '' : `<span class="sg-dl-remain">${escapeHtml(remainText(key))}</span>`}
+                     ${locked
+                        ? '<span class="sg-dl-remain">仍可報名</span>'
+                        : `<span class="sg-dl-remain">${escapeHtml(remainText(key))}</span>`}
                    </div>`
                 : '';
 
@@ -4100,10 +4100,6 @@
             if (!nickname) { showToast('請先登入後再報名'); return; }
             const key = eventKey || selectedEventKey();
             if (!key) { showToast('目前沒有開放的活動'); return; }
-            if (isSignupLocked(key)) {
-                showToast('報名已截止，無法再變更');
-                return;
-            }
             if (isInRoster(key)) {
                 showToast('你已經在這場名單裡了');
                 return;
@@ -4124,6 +4120,8 @@
                    patchSignupCard 找不到清單卡片時會自動 fallback 成 renderSignup()，
                    所以單場、多場都能正確更新 */
                 patchSignupCard(key);
+                /* 若這場已經抽過籤（截止後才報名），把自己補進圖鑑 */
+                absorbLateJoinersIntoRound(key);
             } catch (e) {
                 console.error('報名失敗:', e);
                 showToast('報名失敗：' + (e && e.code ? e.code : '未知錯誤'));
@@ -5555,8 +5553,8 @@
             const dl = eventDeadlineMs(key);
             if (!dl) { hint.textContent = '此場次沒設截止日，需手動抽籤'; return; }
             hint.textContent = isSignupLocked(key)
-                ? `已過 ${fmtDeadline(dl)}，可手動補抽`
-                : `還可修改報名，倒數 ${remainText(key)}`;
+                ? `已於 ${fmtDeadline(dl)} 抽籤，可手動補抽` + '（之後報名的人會自動補進圖鑑）'
+                : `還可修改報名，${remainText(key)}後抽籤`;
         }
 
         /* 我是否「婉拒」了管理員幫我墊的名單（自己按了取消） */
@@ -5632,13 +5630,90 @@
             };
         }
 
-        /* 把新結果併入歷史：同一場次（同 openedAt）取代舊的，避免重複日期 */
+        /* 把新結果併入歷史：同一場次取代舊的，避免同一天出現兩筆。
+           eventDate 本身已含時間（2026-12-02T14:00），所以 eventDate 相同
+           就一定是「同一場重開」，直接取代最安全；不同時間是不同場次，不會誤併。 */
         function mergeRoundIntoHistory(rounds, newRound) {
-            const idx = rounds.findIndex(r => r.eventDate === newRound.eventDate &&
-                Number(r.sourceOpenedAt || 0) === Number(newRound.sourceOpenedAt || 0));
+            const idx = rounds.findIndex(r => r.eventDate === newRound.eventDate);
             if (idx >= 0) rounds[idx] = newRound;
             else rounds.push(newRound);
             return rounds;
+        }
+
+        /* ── 截止後才報名的人也要進圖鑑 ──
+           截止只代表「抽籤時間點」，不是禁止報名。
+           抽完之後才報名的人，直接補進那一場已抽出的配對結果，
+           所以「只要有抽籤的，名單上的人都要在圖鑑裡」。
+           回傳 true = 有改動（呼叫端才需要寫回資料庫）。 */
+        function absorbLateJoinersIntoRound(key) {
+            const rounds = [...(state.historyRounds || [])];
+            const ev = (eventState.open || {})[key] || {};
+            const idx = rounds.findIndex(r => r.eventDate === key);
+            if (idx < 0) return false;               // 這場還沒抽籤，沒有東西可補
+
+            const round = rounds[idx];
+            const teamSize = Number(ev.teamSize) || state.selectedTeamSize || 2;
+            const teams = Array.isArray(round.teams)
+                ? round.teams.map(t => (Array.isArray(t) ? [...t] : []))
+                : [];
+            let byeArr = Array.isArray(round.bye)
+                ? [...round.bye]
+                : String(round.bye || '').split(',').map(s => s.trim()).filter(Boolean);
+
+            const inRound = new Set([...teams.flat(), ...byeArr].filter(Boolean));
+            const missing = playersForEvent(key).filter(n => n && !inRound.has(n));
+            if (missing.length === 0) return false;
+
+            /* 補人策略：先補「不滿一隊」的空位（爽打優先），
+               剩下的平均塞進各隊，尾數就併進最後一隊，
+               保證每個名字都會出現在圖鑑上，不會被悄悄丟掉。 */
+            const shortTeams = teams
+                .map((t, i) => ({ i, room: teamSize - t.length }))
+                .filter(x => x.room > 0)
+                .sort((a, b) => b.room - a.room);
+            let pool = [...missing];
+            shortTeams.forEach(({ i, room }) => {
+                while (room > 0 && pool.length > 0) { teams[i].push(pool.shift()); room--; }
+            });
+            if (pool.length > 0) {
+                if (teams.length === 0) teams.push([]);
+                while (pool.length > 0) {
+                    for (let i = 0; i < teams.length && pool.length > 0; i++) teams[i].push(pool.shift());
+                }
+            }
+
+            rounds[idx] = { ...round, teams, bye: byeArr.join(', ') };
+            saveHistoryWithLimit(rounds);
+            return true;
+        }
+
+        /* ── 取消報名時，把名字從已抽出的圖鑑拿掉（不留空位） ── */
+        function removePlayerFromRound(key, name) {
+            const nm = String(name || '').trim();
+            if (!nm) return false;
+            const rounds = [...(state.historyRounds || [])];
+            const ev = (eventState.open || {})[key] || {};
+            const idx = rounds.findIndex(r => r.eventDate === key);
+            if (idx < 0) return false;               // 還沒抽籤，不用動
+
+            const round = rounds[idx];
+            const teams = Array.isArray(round.teams)
+                ? round.teams.map(t => (Array.isArray(t) ? t.filter(p => p !== nm) : []))
+                : [];
+            const byeArr = (Array.isArray(round.bye)
+                ? round.bye
+                : String(round.bye || '').split(',').map(s => s.trim())
+            ).filter(p => p && p !== nm);
+
+            const before = JSON.stringify([round.teams, round.bye]);
+            /* 空隊就整隊移除，避免圖鑑出現「第 N 組：（空）」 */
+            const cleaned = teams.filter(t => t.length > 0);
+            const after = JSON.stringify([cleaned, byeArr.join(', ')]);
+            if (before === after) return false;
+
+            rounds[idx] = { ...round, teams: cleaned, bye: byeArr.join(', ') };
+            saveHistoryWithLimit(rounds);
+            return true;
         }
 
         window.generateTeams = function() {
