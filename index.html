@@ -309,6 +309,17 @@
         .sg-me-out {
             background: var(--surface-2); border: 2px solid var(--border-line); color: var(--text-mid);
         }
+        /* 可點擊的狀態條（單場時切換報名） */
+        .sg-me-tap {
+            display: block; width: 100%; text-align: left; font-family: inherit;
+            cursor: pointer; -webkit-tap-highlight-color: transparent;
+            transition: border-color 0.18s ease, transform 0.12s ease;
+        }
+        .sg-me-tap:active { transform: scale(0.99); }
+        .sg-me-tap:focus-visible { outline: 3px solid var(--poke-blue); outline-offset: 2px; }
+        .sg-me-tap-hint {
+            float: right; font-size: 0.74rem; font-weight: 800; opacity: 0.7;
+        }
         .sg-me-sub { font-size: 0.78rem; font-weight: 800; opacity: 0.8; }
         .sg-locked {
             text-align: center; padding: 12px; border-radius: 10px;
@@ -321,53 +332,44 @@
             font-size: 0.8rem; font-weight: 800; color: var(--text-sub);
             margin-bottom: 10px;
         }
-        .sg-ev-list { display: flex; flex-direction: column; gap: 8px; }
+        .sg-ev-list { display: flex; flex-direction: column; gap: 10px; }
+
+        /* 整張卡就是按鈕：點卡片切換報名狀態 */
         .sg-ev-card {
-            display: flex; align-items: center; gap: 10px;
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            text-align: left; font-family: inherit; cursor: pointer;
             background: var(--card-bg); border: 2px solid var(--border-soft);
-            border-radius: 14px; padding: 12px 14px; transition: var(--transition);
+            border-radius: 16px; padding: 14px 16px;
+            transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .sg-ev-card:active:not(:disabled) { transform: scale(0.985); }
+        .sg-ev-card:focus-visible {
+            outline: 3px solid var(--poke-blue); outline-offset: 2px;
         }
         .sg-ev-card.is-joined {
             border-color: var(--ok-border); background: var(--ok-bg);
         }
+        .sg-ev-card.is-locked { cursor: default; opacity: 0.75; }
+
         .sg-ev-main { flex: 1 1 auto; min-width: 0; }
-        .sg-ev-act { flex: 0 0 auto; }
-        .sg-ev-toggle {
-            min-width: 84px; min-height: 44px; border-radius: 12px; border: none;
-            font-weight: 900; font-size: 0.86rem; cursor: pointer;
-            transition: var(--transition); font-family: inherit;
+
+        /* 右側狀態指示（✓ / ＋ / 🔒），取代原本的按鈕 */
+        .sg-ev-ind {
+            flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; font-weight: 900; line-height: 1;
+            transition: background-color 0.18s ease, color 0.18s ease;
         }
-        .sg-ev-toggle.join {
-            background: var(--poke-blue); color: #fff;
-            box-shadow: 0 3px 0 var(--poke-blue-dark, #2a5bb8);
+        .sg-ev-ind.ok    { background: var(--ok-text); color: #fff; }
+        .sg-ev-ind.wait  { background: var(--poke-blue); color: #fff; }
+        .sg-ev-ind.muted { background: var(--surface-3); color: var(--text-faint); }
+
+        .sg-ev-hint {
+            font-size: 0.72rem; font-weight: 800; color: var(--text-faint);
+            margin-top: 6px; letter-spacing: 0.01em;
         }
-        .sg-ev-toggle.join:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--poke-blue-dark, #2a5bb8); }
-        .sg-ev-toggle.cancel {
-            background: var(--surface-2, #fff); color: var(--danger-text);
-            border: 2px solid var(--danger-border);
-        }
-        .sg-ev-toggle.cancel:active { transform: scale(0.97); }
-        .sg-ev-locked {
-            font-size: 0.76rem; font-weight: 900; color: var(--text-faint);
-            padding: 0 6px; white-space: nowrap;
-        }
-        .sg-ev-locked.ok { color: var(--ok-text); }
-        .sg-ev-head {
-            display: flex; justify-content: space-between; align-items: center;
-            gap: 8px; flex-wrap: wrap;
-        }
-        .sg-ev-date { font-weight: 900; font-size: 0.94rem; color: var(--poke-blue); }
-        .sg-ev-badge {
-            font-size: 0.72rem; font-weight: 900; border-radius: 999px;
-            padding: 3px 10px; white-space: nowrap;
-        }
-        .sg-ev-badge.ok   { background: var(--ok-bg); color: var(--ok-text); border: 1.5px solid var(--ok-border); }
-        .sg-ev-badge.wait { background: var(--poke-blue-light); color: var(--poke-blue); border: 1.5px solid var(--poke-blue-border); }
-        .sg-ev-badge.muted{ background: var(--surface-3); color: var(--text-faint); border: 1.5px solid var(--border-line); }
-        .sg-ev-sub {
-            font-size: 0.78rem; color: var(--text-mid); margin-top: 6px; line-height: 1.6;
-        }
-        .sg-ev-dl { font-size: 0.74rem; color: var(--orange-text); font-weight: 800; margin-top: 4px; }
+        .sg-ev-card.is-joined .sg-ev-hint { color: var(--ok-text); opacity: 0.85; }
 
         /* 返回場次清單 */
         .sg-back {
@@ -2691,8 +2693,6 @@
         window.expandSignupEvent = function (key) {
             signupState.expandedKey = key;
             renderSignup();
-            const box = document.getElementById('signupBox');
-            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
 
         window.collapseSignupEvent = function () {
@@ -3766,69 +3766,9 @@
             el.textContent = (ms > 0 && Date.now() < ms) ? remainText(k) : '已截止';
         }
 
-        /* 多場次清單：一場一張卡，直接在卡上切換報名狀態，不需要展開 */
+        /* 多場次清單：一場一張卡。整張卡可點，點了就切換報名狀態 */
         function renderSignupEventList(list0) {
-            const myUid = authState.user ? authState.user.uid : null;
-
-            const cards = list0.map(e => {
-                const ev = e;
-                const locked = isSignupLocked(e.key);
-                const joined = myUid ? isInRoster(e.key) : false;
-                const dlText = deadlineText(e.key);
-                const remain = remainText(e.key);
-
-                // 名單人數（基本隊員 + 額外報名，去重）
-                const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
-                const baseSet = new Set(baseList.map(n => String(n).trim()));
-                const extraRegs = regListOf(e.key).filter(r => !baseSet.has(String((r.name || '').trim())));
-                const total = baseList.length + extraRegs.length;
-
-                let badge, badgeClass;
-                if (locked) {
-                    badge = joined ? '✅ 已報名・已截止' : '🔒 已截止';
-                    badgeClass = joined ? 'ok' : 'muted';
-                } else if (joined) {
-                    badge = '✅ 已報名';
-                    badgeClass = 'ok';
-                } else if (!myUid) {
-                    badge = '👋 未登入';
-                    badgeClass = 'muted';
-                } else {
-                    badge = '🙋 未報名';
-                    badgeClass = 'wait';
-                }
-
-                const sub = [];
-                if (ev.restaurant) sub.push('🍽️ ' + escapeHtml(ev.restaurant));
-                if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
-                sub.push('👥 ' + total + ' 人');
-
-                /* ── 右側切換按鈕 ── */
-                let btn = '';
-                if (locked) {
-                    btn = `<div class="sg-ev-locked">${joined ? '已報名' : '已截止'}</div>`;
-                } else if (!myUid) {
-                    btn = `<button type="button" class="sg-ev-toggle join" onclick="signInWithGoogle()">登入</button>`;
-                } else if (joined) {
-                    btn = `<button type="button" class="sg-ev-toggle cancel" onclick="toggleSignup('${escapeJsStr(e.key)}')">取消</button>`;
-                } else if (baseList.map(x => String(x).trim()).includes(String(myNickname() || '').trim())) {
-                    btn = `<div class="sg-ev-locked ok">已在名單</div>`;
-                } else {
-                    btn = `<button type="button" class="sg-ev-toggle join" onclick="toggleSignup('${escapeJsStr(e.key)}')">＋ 報名</button>`;
-                }
-
-                return `<div class="sg-ev-card${joined ? ' is-joined' : ''}">
-                    <div class="sg-ev-main">
-                        <div class="sg-ev-head">
-                            <span class="sg-ev-date">${escapeHtml(fmtEventKey(e.key))}</span>
-                            <span class="sg-ev-badge ${badgeClass}">${badge}</span>
-                        </div>
-                        <div class="sg-ev-sub">${sub.join('　')}</div>
-                        ${dlText && !locked ? `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(remain)}</div>` : ''}
-                    </div>
-                    <div class="sg-ev-act">${btn}</div>
-                </div>`;
-            }).join('');
+            const cards = list0.map(e => renderSignupEventCard(e)).join('');
 
             const mgmtEntries = [];
             if (can('activity')) {
@@ -3844,20 +3784,123 @@
             const mgmtBlock = mgmtEntries.length ? `<div class="sg-mgmt">${mgmtEntries.join('')}</div>` : '';
 
             return `<div class="sg-ev-count">共 ${list0.length} 場活動</div>
-                <div class="sg-ev-list">${cards}</div>${mgmtBlock}`;
+                <div class="sg-ev-list" id="sgEvList">${cards}</div>${mgmtBlock}`;
         }
 
-        /* 卡片上的切換：已報名 → 跳確認視窗後取消；未報名 → 直接報名 */
+        /* 單張場次卡的狀態計算（渲染與就地更新共用，避免兩套邏輯走鐘） */
+        function signupCardState(ev) {
+            const key = ev.key;
+            const myUid = authState.user ? authState.user.uid : null;
+            const locked = isSignupLocked(key);
+            const joined = myUid ? isInRoster(key) : false;
+            const dlText = deadlineText(key);
+            const remain = remainText(key);
+
+            const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
+            const baseSet = new Set(baseList.map(n => String(n).trim()));
+            const extraRegs = regListOf(key).filter(r => !baseSet.has(String((r.name || '').trim())));
+            const total = baseList.length + extraRegs.length;
+
+            const meInRoster = !!myUid &&
+                baseSet.has(String(myNickname() || '').trim());
+
+            let badge, badgeClass, ind, indClass, hint;
+            if (locked) {
+                badge = joined ? '✅ 已報名・已截止' : '🔒 已截止';
+                badgeClass = joined ? 'ok' : 'muted';
+                ind = joined ? '✓' : '🔒';
+                indClass = joined ? 'ok' : 'muted';
+                hint = '已截止，名單鎖定';
+            } else if (!myUid) {
+                badge = '👋 未登入';
+                badgeClass = 'muted';
+                ind = '→';
+                indClass = 'muted';
+                hint = '點一下登入後報名';
+            } else if (joined) {
+                badge = '✅ 已報名';
+                badgeClass = 'ok';
+                ind = '✓';
+                indClass = 'ok';
+                hint = '點一下取消報名';
+            } else if (meInRoster) {
+                badge = '👥 已在名單';
+                badgeClass = 'muted';
+                ind = '·';
+                indClass = 'muted';
+                hint = '你已在基本隊員名單中';
+            } else {
+                badge = '🙋 未報名';
+                badgeClass = 'wait';
+                ind = '＋';
+                indClass = 'wait';
+                hint = '點一下報名';
+            }
+
+            return { key, locked, joined, dlText, remain, total, badge, badgeClass, ind, indClass, hint, meInRoster };
+        }
+
+        function renderSignupEventCard(ev) {
+            const st = signupCardState(ev);
+            const sub = [];
+            if (ev.restaurant) sub.push('🍽️ ' + escapeHtml(ev.restaurant));
+            if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
+            sub.push('👥 ' + st.total + ' 人');
+
+            /* 整張卡就是按鈕；已截止則不可點 */
+            const disabled = st.locked ? ' disabled' : '';
+            return `<button type="button" class="sg-ev-card${st.joined ? ' is-joined' : ''}${st.locked ? ' is-locked' : ''}"
+                        data-evkey="${escapeHtml(st.key)}"
+                        onclick="toggleSignup('${escapeJsStr(st.key)}')"${disabled}
+                        aria-label="${escapeHtml(fmtEventKey(st.key) + ' ' + st.badge)}">
+                <div class="sg-ev-main">
+                    <div class="sg-ev-head">
+                        <span class="sg-ev-date">${escapeHtml(fmtEventKey(st.key))}</span>
+                        <span class="sg-ev-badge ${st.badgeClass}" data-role="badge">${st.badge}</span>
+                    </div>
+                    <div class="sg-ev-sub">${sub.join('　')}</div>
+                    ${st.dlText && !st.locked ? `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(st.remain)}</div>` : ''}
+                    <div class="sg-ev-hint" data-role="hint">${escapeHtml(st.hint)}</div>
+                </div>
+                <span class="sg-ev-ind ${st.indClass}" data-role="ind">${st.ind}</span>
+            </button>`;
+        }
+
+        /* 就地更新單張卡：只改這張的樣式與文字，不重繪整區（避免頁面滑動） */
+        function patchSignupCard(key) {
+            const list = openEventsList();
+            const ev = list.find(e => e.key === key);
+            if (!ev) { renderSignup(); return; }
+            const el = document.querySelector(`.sg-ev-card[data-evkey="${key}"]`);
+            if (!el) { renderSignup(); return; }
+
+            const st = signupCardState(ev);
+            el.classList.toggle('is-joined', st.joined);
+            el.classList.toggle('is-locked', st.locked);
+            el.disabled = st.locked;
+
+            const badge = el.querySelector('[data-role="badge"]');
+            if (badge) { badge.className = 'sg-ev-badge ' + st.badgeClass; badge.textContent = st.badge; }
+            const ind = el.querySelector('[data-role="ind"]');
+            if (ind) { ind.className = 'sg-ev-ind ' + st.indClass; ind.textContent = st.ind; }
+            const hint = el.querySelector('[data-role="hint"]');
+            if (hint) hint.textContent = st.hint;
+            const ariaEl = el;
+            ariaEl.setAttribute('aria-label', fmtEventKey(key) + ' ' + st.badge);
+        }
+
+        /* 切換：未報名 → 直接報名；已報名 → 先跳確認視窗 */
         window.toggleSignup = async function (key) {
             if (!authState.user) { signInWithGoogle(); return; }
             if (isSignupLocked(key)) { showToast('報名已截止，無法再變更'); return; }
+
             if (isInRoster(key)) {
-                // 取消前一律確認
                 window.showConfirm(
                     '取消後這個場次就不算你一份，之後想參加要重新報名。',
                     async () => {
                         try {
                             await remove(ref(db, `registrations/${key}/${authState.user.uid}`));
+                            patchSignupCard(key);
                             showToast('已取消報名');
                         } catch (e) {
                             console.error('取消報名失敗:', e);
@@ -3959,18 +4002,19 @@
             const dlText = deadlineText(key);
             const dlReached = (() => { const ms = eventDeadlineMs(key); return ms > 0 && Date.now() >= ms; })();
 
-            /* ── 我的狀態：整個卡片最重要的一句話 ── */
+            /* ── 我的狀態：單場時這條就是切換報名的按鈕 ── */
+            const kJs = escapeJsStr(key);
             let myStatus = '';
             if (!authState.user) {
-                myStatus = `<div class="sg-me sg-me-out">👋 你還沒登入</div>`;
+                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="signInWithGoogle()">👋 你還沒登入　<span class="sg-me-tap-hint">點一下登入</span></button>`;
             } else if (mine) {
-                myStatus = `<div class="sg-me sg-me-in">✅ 你已報名${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止</span>' : ''}</div>`;
+                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 你已報名${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
             } else if (inRoster) {
                 myStatus = `<div class="sg-me sg-me-in">✅ 你已在名單中（管理員列為基本隊員）</div>`;
             } else if (locked) {
                 myStatus = `<div class="sg-me sg-me-out">🔒 你沒有報到名</div>`;
             } else {
-                myStatus = `<div class="sg-me sg-me-out">🙋 你還沒報名</div>`;
+                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="toggleSignup('${kJs}')">🙋 你還沒報名<span class="sg-me-tap-hint">點一下報名</span></button>`;
             }
 
             /* ── 主要動作按鈕 ── */
@@ -3980,14 +4024,11 @@
                     ? `報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}`
                     : '這場已經抽出對戰結果';
                 actions = `<div class="sg-locked">🔒 ${reason}，名單已鎖定</div>`;
-            } else if (!authState.user) {
-                actions = `<button class="signup-btn signup-btn-join" onclick="signInWithGoogle()">用 Google 登入後報名</button>`;
-            } else if (mine) {
-                actions = `<button class="signup-btn signup-btn-cancel" onclick="cancelMySignup()">取消我的報名</button>`;
             } else if (inRoster) {
                 actions = `<div class="sg-locked" style="background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok-text);">你已經在這場名單裡，不用再報名</div>`;
             } else {
-                actions = `<button class="signup-btn signup-btn-join" onclick="joinEvent()">＋ 我要報名</button>`;
+                /* 報名／取消都從上方狀態條點擊，這裡不再重複放按鈕 */
+                actions = '';
             }
 
             const nick = myNickname();
@@ -4034,6 +4075,8 @@
 
             if (countLabel) countLabel.textContent = '';
 
+            /* 記住捲動位置：重繪不該讓頁面跳走 */
+            const __sy = window.scrollY;
             content.innerHTML = `
                 ${picker}
                 <div class="sg-card">
@@ -4055,6 +4098,7 @@
                     ${mgmtBlock}
                 </div>`;
             renderSignupStylesOnce();
+            if (Math.abs(window.scrollY - __sy) > 1) window.scrollTo(0, __sy);
         }
 
         window.joinEvent = async function(eventKey) {
@@ -4080,13 +4124,10 @@
                     createdAt: Date.now()
                 });
                 showToast('報名成功！');
-                /* 多場次：報完自動收攏回清單，介面保持乾淨 */
-                if (openEventsList().length > 1) {
-                    setTimeout(() => {
-                        signupState.expandedKey = null;
-                        renderSignup();
-                    }, 900);
-                }
+                /* 就地在原本位置更新，不重繪整區、不滑動頁面。
+                   patchSignupCard 找不到清單卡片時會自動 fallback 成 renderSignup()，
+                   所以單場、多場都能正確更新 */
+                patchSignupCard(key);
             } catch (e) {
                 console.error('報名失敗:', e);
                 showToast('報名失敗：' + (e && e.code ? e.code : '未知錯誤'));
