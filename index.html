@@ -542,14 +542,6 @@
         .btn-usage-badge:active { transform: scale(0.95); background: var(--warn-border); }
         .btn-usage-badge.has-value { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); font-weight: 900; }
 
-        .btn-preset-trigger {
-            margin-top: 2px; margin-bottom: 12px; width: 100%; padding: 12px 16px; background: var(--card-bg);
-            border: 2px solid var(--poke-blue); color: var(--poke-blue); border-radius: var(--radius-lg);
-            font-weight: 900; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-poke);
-            transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
-        }
-        .btn-preset-trigger:active { transform: scale(0.98); background: var(--poke-blue-light); }
-
         .btn-pool-trigger {
             width: 100%; padding: 12px 16px; background: var(--card-bg); border: 2px solid var(--poke-purple);
             color: var(--poke-purple); border-radius: var(--radius-lg); font-weight: 900; font-size: 0.92rem;
@@ -621,8 +613,8 @@
         }
         .btn-primary { background-color: var(--poke-red); color: white; box-shadow: 0 6px 16px rgba(255, 71, 87, 0.32); border: 2px solid var(--poke-red-strong); flex: 1.4; }
         .btn-primary:active { transform: scale(0.96); background-color: var(--poke-red-hover); }
-        .btn-preset-save { background-color: var(--warn-bg); color: var(--warn-text); border: 2px solid var(--warn-border); }
-        .btn-preset-save:active { transform: scale(0.96); background-color: var(--warn-border); }
+        .btn-reshuffle { background-color: var(--warn-bg); color: var(--warn-text); border: 2px solid var(--warn-border); }
+        .btn-reshuffle:active { transform: scale(0.96); background-color: var(--warn-border); }
         .btn-secondary { background-color: var(--surface-3); color: var(--text-mid); border: 2px solid var(--border-soft); }
         .btn-secondary:active { transform: scale(0.96); background-color: var(--border-line); }
         
@@ -713,7 +705,7 @@
         }
         #passwordModal { z-index: 3500; }
         #customConfirmModal { z-index: 4000; }
-        #editPresetModal, #matchInputModal, #selectPoolModal, #editHistoryMatchModal, #vehicleModal, #rookieModal, #editModal { z-index: 2100; }
+        #matchInputModal, #selectPoolModal, #editHistoryMatchModal, #vehicleModal, #rookieModal, #editModal { z-index: 2100; }
         #restaurantModal { z-index: 2600; }
         #restaurantReviewModal { z-index: 3200; }
         #editReviewContentModal, #editRestaurantDetailsModal { z-index: 3300; }
@@ -778,17 +770,7 @@
         }
         .draggable-player .btn-del-p:active { background: var(--poke-red); color: white; }
 
-        /* ==================== 預組庫、專區按鈕與餐廳評價樣式 ==================== */
-        .preset-card {
-            background: var(--surface-2); border: 2px solid var(--border-line); border-radius: var(--radius-sm);
-            padding: 14px; margin-bottom: 12px; position: relative; transition: var(--transition);
-        }
-        .preset-card:active { background: var(--poke-blue-light); border-color: var(--poke-blue); }
-        .preset-card.disabled-preset { background: var(--surface-3); border-color: var(--border-soft); opacity: 0.75; cursor: not-allowed; }
-        .preset-date { font-weight: 900; color: var(--poke-blue); font-size: 0.95rem; margin-bottom: 6px; }
-        .preset-card.disabled-preset .preset-date { color: var(--text-sub); }
-        .preset-details { font-size: 0.85rem; color: var(--text-mid); font-weight: 700; line-height: 1.5; }
-        .preset-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        /* ==================== 專區按鈕與餐廳評價樣式 ==================== */
 
         .trainer-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--surface-3); font-size: 0.9rem; font-weight: 800; }
         .trainer-list-item:last-child { border-bottom: none; }
@@ -1842,11 +1824,6 @@
             <div style="height:0;"></div>
 
     <div class="box draw-in-modal" id="drawBox" data-perm="draw">
-        <!-- 預組隊伍庫入口（沿用舊版文案） -->
-        <button type="button" class="btn-preset-trigger" onclick="openPresetModal()">
-            📅 預組隊伍庫 <span id="presetBadgeCount">(0)</span>
-        </button>
-
         <div class="input-group">
             <label>📅 活動場次</label>
             <!-- 保留 select 供既有程式讀值；畫面改由卡片呈現 -->
@@ -1876,7 +1853,6 @@
         
         <div class="draw-actions-row">
             <button type="button" id="btnGenerate" class="action-btn btn-primary" onclick="generateTeams()">⚡ 擲球配對</button>
-            <button type="button" class="action-btn btn-preset-save" onclick="saveToPresets()">📌 預組隊伍</button>
             <button type="button" class="action-btn btn-secondary" onclick="clearAll()">重置</button>
         </div>
 
@@ -2073,81 +2049,6 @@
         </div>
     </div>
 
-    <!-- 16. 預組隊伍庫彈窗 -->
-    <div id="presetModal" class="modal-backdrop" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>📅 預組隊伍庫</h3>
-                <div style="display: flex; gap: 6px; align-items: center;">
-                    <button type="button" id="btnClearPresets" class="btn-danger" style="padding: 6px 10px; font-size: 0.82rem; min-height: 38px;" onclick="clearAllPresetsWithConfirm()">🗑️ 清空預組</button>
-                    <button type="button" class="modal-close" onclick="closePresetModal()">✖</button>
-                </div>
-            </div>
-            <button type="button" id="btnPairAllPresets" class="action-btn btn-primary" style="width: 100%; margin-bottom: 14px; font-size: 0.98rem; min-height: 48px;" onclick="generateAllPresetsInLoop()">🔥 組隊渡劫一時爽</button>
-            <div id="presetListContainer">
-                <div class="empty-text">無預選隊伍紀錄</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 17. 編輯預組隊伍彈窗 -->
-    <div id="editPresetModal" class="modal-backdrop" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>✏️ 編輯預組隊伍資訊</h3>
-                <button type="button" class="modal-close" onclick="closeEditPresetModal()">✖</button>
-            </div>
-            
-            <div class="input-group">
-                <label>📅 活動日期與時間</label>
-                <div style="display: flex; gap: 8px;">
-                    <input type="date" id="editPresetDate" style="flex: 1.2;" onchange="onPresetModalDateInputChange()">
-                    <input type="time" id="editPresetTime" style="flex: 0.8;">
-                </div>
-            </div>
-
-            <div class="input-group">
-                <label>👥 對戰隊伍人數</label>
-                <select id="editPresetTeamSize">
-                    <option value="2">2 人一組</option>
-                    <option value="3">3 人一組</option>
-                    <option value="4">4 人一組</option>
-                    <option value="5">5 人一組</option>
-                </select>
-            </div>
-
-            <div class="input-group">
-                <label>🍽️ 用餐餐廳與時間</label>
-                <div class="input-with-btn" style="margin-bottom: 8px;">
-                    <input type="text" id="editPresetRestaurant" placeholder="輸入餐廳名稱或 Google Map 連結..." oninput="filterEditPresetRestaurants()">
-                    <button type="button" class="btn-paste" onclick="pasteClipboardEditPreset()">📋 貼上</button>
-                </div>
-                <label style="font-size: 0.82rem; color: var(--text-sub); margin-top: 4px; margin-bottom: 4px;">歷史常用餐廳列表（點擊快速帶入）：</label>
-                <div id="editPresetRestaurantList" class="modal-rest-list" style="max-height: 150px; margin-bottom: 10px;"></div>
-
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 0.88rem; font-weight: 800; color: var(--text-mid); white-space: nowrap;">⏰ 用餐時間：</span>
-                    <input type="time" id="editPresetMealTime" style="flex: 1;">
-                </div>
-            </div>
-
-            <div class="label-header">
-                <label>👥 選擇登場訓練家</label>
-            </div>
-            <div class="tag-container" id="editPresetTagContainer"></div>
-
-            <div class="input-group">
-                <label for="editPresetPlayers">📝 參賽訓練家名單（每行一位）</label>
-                <textarea id="editPresetPlayers" style="min-height:100px;" placeholder="點擊上方按鈕選取，或直接輸入..." oninput="syncPresetTagsWithTextarea()"></textarea>
-            </div>
-
-            <div class="btn-action" style="margin-top:20px; gap:10px;">
-                <button type="button" class="action-btn btn-primary" onclick="savePresetEdit()">💾 儲存修改</button>
-                <button type="button" class="action-btn btn-secondary" onclick="closeEditPresetModal()">取消</button>
-            </div>
-        </div>
-    </div>
-
     <!-- 18. 隊伍人數選擇彈窗 -->
     <div id="teamSizeModal" class="modal-backdrop" style="display: none;">
         <div class="modal-content">
@@ -2217,7 +2118,7 @@
             </div>
 
             <div style="margin-bottom: 12px;">
-                <button type="button" class="btn-preset-save" style="width:100%; border-radius:12px; min-height:44px; font-weight:900; font-size:0.92rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;" onclick="reshuffleEditModalTeams()">
+                <button type="button" class="btn-reshuffle" style="width:100%; border-radius:12px; min-height:44px; font-weight:900; font-size:0.92rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;" onclick="reshuffleEditModalTeams()">
                     🎲 重新抽選對戰組合
                 </button>
             </div>
@@ -2294,7 +2195,6 @@
             history: ref(db, 'historyRounds'),
             customRestaurants: ref(db, 'customRestaurants'),
             pinnedRestaurants: ref(db, 'pinnedRestaurants'),
-            presets: ref(db, 'presetTeams'),
             trainerPresets: ref(db, 'trainerPresets'),
             matchPools: ref(db, 'matchPoolsData'),
             vehicleConfig: ref(db, 'vehicleConfig'),
@@ -2318,7 +2218,6 @@
             historyRounds: [],
             customRestaurants: [],
             pinnedRestaurants: [],
-            presetTeams: [],
             restaurantReviewsData: {},
             hiddenRestaurants: [],
             isReviewAdminMode: false,
@@ -2345,15 +2244,12 @@
             editingVehicleData: { singleDrivers: [], sharedGroups: [] },
             selectedReviewRating: 5,
             selectedReviewRestaurant: "",
-            activePresetId: null,
             editingPresetId: null,
             currentInputMode: 'base',
             activePasswordCallback: null,
             editingHistoryMatchIndex: null,
             editingRestaurantIndex: null,
             activeConfirmCallback: null,
-            presetClearStep: 0,
-            presetClearTimer: null,
             clearConfirmTimer: null,
             clearStep: 0,
             currentSessionResult: null,
@@ -2439,7 +2335,7 @@
         const authState = { user: null, isAdmin: false, perms: {}, ready: false };
 
         /* 可切割的功能權限 */
-        const PERM_KEYS = ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'preset', 'trainer', 'theme'];
+        const PERM_KEYS = ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'trainer', 'theme'];
         const PERM_LABELS = {
             draw: '🎲 抽籤配對',
             activity: '📅 活動建立',
@@ -2449,7 +2345,6 @@
             pool: '🎯 對戰場次管理',
             review: '⭐ 餐廳評價管理',
             history: '📜 歷史紀錄編輯',
-            preset: '📌 預組隊伍庫管理',
             trainer: '👥 登場訓練家管理',
             theme: '🎨 版面風格'
         };
@@ -2565,7 +2460,7 @@
         function hasAnyAdminPerm() {
             if (!authState.user) return false;
             if (authState.isAdmin) return true;
-            return ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'preset', 'trainer', 'theme']
+            return ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'trainer', 'theme']
                 .some(k => can(k));
         }
 
@@ -5558,7 +5453,6 @@
             document.getElementById('nameInput').value = '';
             document.getElementById('mealTime').value = '18:00';
             updateMainRestaurantUI("");
-            state.activePresetId = null;
             updatePoolsUI();
             syncTagsWithTextarea();
         };
@@ -5821,10 +5715,6 @@
             else _rounds.push(newRound);
             saveHistoryWithLimit(_rounds);
 
-            if (state.activePresetId) {
-                set(DB_REFS.presets, state.presetTeams.filter(p => p.id !== state.activePresetId));
-                state.activePresetId = null;
-            }
         };
 
         function clearCurrentResultUI() {
@@ -5878,438 +5768,6 @@
             document.getElementById('currentResult').innerHTML = html;
             document.getElementById('copyCurrentBtn').style.display = 'inline-flex';
             document.getElementById('lineCurrentBtn').style.display = 'inline-flex';
-        }
-
-        /* ==================== 8. 預組隊伍庫邏輯 ==================== */
-        window.openPresetModal = function() {
-            if (!requirePerm('preset','預組隊伍庫管理')) return;
-            resetPresetClearBtn();
-            renderPresetModalList();
-            document.getElementById('presetModal').style.display = 'flex';
-        };
-
-        window.closePresetModal = function() {
-            resetPresetClearBtn();
-            document.getElementById('presetModal').style.display = 'none';
-        };
-
-        window.saveToPresets = function() {
-            if (!requirePerm('preset', '預組隊伍庫管理')) return;
-            /* 以目前選定的活動場次為準（抽籤改卡片後，日期來自場次而非輸入框） */
-            const selEl = document.getElementById('drawEventSelect');
-            const key = selEl ? selEl.value : '';
-            if (!key) return showToast("請先選擇要預組的活動場次！");
-
-            const ev = (eventState.open || {})[key] || {};
-            const mealTimeVal = ev.mealTime || (document.getElementById('mealTime') || {}).value || '';
-            const players = playersForEvent(key);
-            if (players.length < 2) return showToast("請至少 2 位登場訓練家再進行預組！");
-
-            const existing = state.presetTeams.find(p => p.eventDate === key);
-            if (existing) {
-                showToast("這場已經在預組隊伍庫裡了，請到預組隊伍庫編輯");
-                return;
-            }
-
-            const newPreset = {
-                id: 'preset_' + Date.now(),
-                eventDate: key,
-                teamSize: Number(ev.teamSize) || state.selectedTeamSize || 2,
-                restaurantRaw: ev.restaurant || state.selectedRestaurantRaw || '',
-                mealTime: mealTimeVal,
-                players
-            };
-            set(DB_REFS.presets, [...state.presetTeams, newPreset]);
-            showToast("已成功將隊伍儲存至「預組隊伍庫」！");
-        };
-
-        window.loadPresetToMain = function(presetId) {
-            const target = state.presetTeams.find(p => p.id === presetId);
-            if (!target) return;
-            state.activePresetId = target.id;
-            if (target.eventDate.includes('T')) {
-                const parts = target.eventDate.split('T');
-                document.getElementById('eventDate').value = parts[0];
-                document.getElementById('eventTime').value = parts[1].slice(0, 5);
-            } else document.getElementById('eventDate').value = target.eventDate;
-
-            selectTeamSize(target.teamSize || 2);
-            updateMainRestaurantUI(target.restaurantRaw || '');
-            document.getElementById('mealTime').value = target.mealTime || '18:00';
-            document.getElementById('nameInput').value = (target.players || []).join('\n');
-            syncTagsWithTextarea();
-
-            /* 若該預組對應的活動還在開放中，順便把抽籤卡片選到那一場 */
-            const open = openEventsList();
-            if (open.some(e => e.key === target.eventDate)) {
-                window.selectDrawEvent(target.eventDate);
-            }
-
-            closePresetModal();
-            showToast("已成功帶入該筆預組隊伍資料！");
-        };
-
-        window.openEditPresetModal = function(presetId, event) {
-            if (event) event.stopPropagation();
-            if (!requirePerm('preset','預組隊伍庫管理')) return;
-            openPasswordModal("🔐 請輸入驗證密碼", "編輯預組隊伍為管理功能，請輸入密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'USAGE') || isPwdOk(pwd, 'ADMIN')) {
-                    const target = state.presetTeams.find(p => p.id === presetId);
-                    if (!target) return false;
-                    state.editingPresetId = presetId;
-                    if (target.eventDate && target.eventDate.includes('T')) {
-                        const parts = target.eventDate.split('T');
-                        document.getElementById('editPresetDate').value = parts[0];
-                        document.getElementById('editPresetTime').value = parts[1].slice(0, 5);
-                    } else {
-                        document.getElementById('editPresetDate').value = target.eventDate || '';
-                        document.getElementById('editPresetTime').value = '14:00';
-                    }
-                    document.getElementById('editPresetTeamSize').value = target.teamSize || 2;
-                    document.getElementById('editPresetRestaurant').value = target.restaurantRaw || '';
-                    document.getElementById('editPresetMealTime').value = target.mealTime || '';
-                    document.getElementById('editPresetPlayers').value = (target.players || []).join('\n');
-
-                    initPresetNameTags();
-                    renderEditPresetRestaurantList();
-                    document.getElementById('editPresetModal').style.display = 'flex';
-                    return true;
-                }
-                showToast("密碼錯誤，無法編輯預組隊伍！");
-                return false;
-            });
-        };
-
-        window.closeEditPresetModal = function() {
-            document.getElementById('editPresetModal').style.display = 'none';
-            state.editingPresetId = null;
-        };
-
-        window.onPresetModalDateInputChange = function() {
-            const dateVal = document.getElementById('editPresetDate').value;
-            if (!dateVal) return;
-            const day = new Date(dateVal + 'T00:00:00').getDay();
-            const timeInput = document.getElementById('editPresetTime');
-            if (day === 3) timeInput.value = "14:00";
-            else if (day === 6) timeInput.value = "13:00";
-        };
-
-        function initPresetNameTags() {
-            const container = document.getElementById('editPresetTagContainer');
-            if (!container) return;
-            container.innerHTML = '';
-            state.defaultPresetNames.forEach(name => {
-                const tag = document.createElement('div');
-                tag.className = 'name-tag';
-                tag.innerText = '⚡ ' + name;
-                tag.onclick = () => {
-                    const textarea = document.getElementById('editPresetPlayers');
-                    let currentList = textarea.value.split('\n').map(n => n.trim()).filter(n => n.length > 0);
-                    const index = currentList.indexOf(name);
-                    if (index === -1) currentList.push(name);
-                    else currentList.splice(index, 1);
-                    textarea.value = currentList.join('\n');
-                    syncPresetTagsWithTextarea();
-                };
-                container.appendChild(tag);
-            });
-            syncPresetTagsWithTextarea();
-        }
-
-        window.syncPresetTagsWithTextarea = function() {
-            const textarea = document.getElementById('editPresetPlayers');
-            if (!textarea) return;
-            let currentList = textarea.value.split('\n').map(n => n.trim()).filter(n => n.length > 0);
-            document.querySelectorAll('#editPresetTagContainer .name-tag').forEach((tag) => {
-                const name = tag.innerText.replace(/^[⚡★]\s*/, '');
-                if (currentList.includes(name)) {
-                    tag.classList.add('active'); tag.innerText = '★ ' + name;
-                } else {
-                    tag.classList.remove('active'); tag.innerText = '⚡ ' + name;
-                }
-            });
-        };
-
-        window.savePresetEdit = function() {
-            if (!state.editingPresetId) return;
-            const dateVal = document.getElementById('editPresetDate').value;
-            const timeVal = document.getElementById('editPresetTime').value || '14:00';
-            const teamSizeVal = parseInt(document.getElementById('editPresetTeamSize').value, 10) || 2;
-            const restRawVal = document.getElementById('editPresetRestaurant').value.trim();
-            const mealTimeVal = document.getElementById('editPresetMealTime').value || '';
-            const playersVal = Array.from(new Set(document.getElementById('editPresetPlayers').value.split('\n').map(n => n.trim()).filter(Boolean)));
-
-            if (!dateVal) return showToast("請選擇預組隊伍日期！");
-            if (playersVal.length < 2) return showToast("請至少保留 2 位參賽訓練家！");
-
-            const updatedPresets = state.presetTeams.map(p => {
-                if (p.id === state.editingPresetId) {
-                    return {
-                        ...p,
-                        eventDate: `${dateVal}T${timeVal}`,
-                        teamSize: teamSizeVal,
-                        restaurantRaw: restRawVal,
-                        mealTime: mealTimeVal,
-                        players: playersVal
-                    };
-                }
-                return p;
-            });
-            set(DB_REFS.presets, updatedPresets);
-            closeEditPresetModal();
-            showToast("💾 預組隊伍資訊已儲存！");
-        };
-
-        window.deletePreset = function(presetId, event) {
-            if (event) event.stopPropagation();
-            if (!requirePerm('preset','預組隊伍庫管理')) return;
-            openPasswordModal("🔐 請輸入驗證密碼", "刪除預組隊伍需要驗證權限，請輸入密碼：", (pwd) => {
-                if (isPwdOk(pwd, 'USAGE') || isPwdOk(pwd, 'ADMIN')) {
-                    showConfirm("確定要刪除此筆預組隊伍嗎？", () => {
-                        set(DB_REFS.presets, state.presetTeams.filter(p => p.id !== presetId));
-                        showToast("🗑️ 已刪除該筆預組隊伍！");
-                    });
-                    return true;
-                }
-                showToast("密碼錯誤，無法刪除預組隊伍！");
-                return false;
-            });
-        };
-
-        function resetPresetClearBtn() {
-            if (state.presetClearTimer) clearInterval(state.presetClearTimer);
-            state.presetClearStep = 0;
-            const btn = document.getElementById('btnClearPresets');
-            if (btn) { btn.disabled = false; btn.innerText = "🗑️ 清空預組"; }
-        }
-
-        window.clearAllPresetsWithConfirm = function() {
-            const btn = document.getElementById('btnClearPresets');
-            if (state.presetTeams.length === 0) return showToast("目前無預組隊伍紀錄！");
-            if (state.presetClearStep === 0) {
-                state.presetClearStep = 1;
-                let countdown = 5;
-                btn.disabled = true;
-                btn.innerText = `⏳ 等待 ${countdown}s`;
-                state.presetClearTimer = setInterval(() => {
-                    countdown--;
-                    if (countdown > 0) btn.innerText = `⏳ 等待 ${countdown}s`;
-                    else {
-                        clearInterval(state.presetClearTimer);
-                        state.presetClearStep = 2;
-                        btn.disabled = false;
-                        btn.innerText = "⚠️ 確定清空？";
-                    }
-                }, 1000);
-            } else if (state.presetClearStep === 2) {
-                if (!requirePerm('preset','預組隊伍庫管理')) { resetPresetClearBtn(); return; }
-                openPasswordModal("🔐 請輸入管理員密碼", "清空全部預組隊伍為高風險操作，請輸入管理密碼：", (pwd) => {
-                    if (isPwdOk(pwd, 'ADMIN')) {
-                        remove(DB_REFS.presets);
-                        showToast("已清空全部預組隊伍庫！");
-                        resetPresetClearBtn();
-                        return true;
-                    }
-                    showToast("密碼錯誤，無法清空預組隊伍庫！");
-                    resetPresetClearBtn();
-                    return false;
-                });
-            }
-        };
-
-        window.generateFromPreset = function(presetId, isDisabled, event) {
-            if (event) event.stopPropagation();
-            if (isDisabled) return showToast("⚔️ 狂刀三浪還在浪！請依日期順序從最前面開始配對！");
-            const target = state.presetTeams.find(p => p.id === presetId);
-            if (!target) return;
-
-            const teamSizeVal = target.teamSize || 2;
-            const players = target.players || [];
-            if (players.length < teamSizeVal) return showToast(`該預組隊伍人數不足 ${teamSizeVal} 人！`);
-
-            const restaurantData = parseRestaurantInput(target.restaurantRaw || '');
-            if (restaurantData.name && restaurantData.name !== "Google 地圖連結" && !state.customRestaurants.includes(restaurantData.name)) {
-                state.customRestaurants.push(restaurantData.name);
-                set(DB_REFS.customRestaurants, state.customRestaurants);
-            }
-
-            const pairingRes = drawPairingAlgorithm(players, teamSizeVal, target.eventDate);
-            const newRound = {
-                eventDate: target.eventDate,
-                restaurantName: restaurantData.name,
-                mapUrl: restaurantData.url,
-                mealTime: target.mealTime || '',
-                teams: pairingRes.teams,
-                bye: pairingRes.bye,
-                usedMatchesCount: 0,
-                matchUsageText: '0 場',
-                baseCount: 0, bonusCount: 0, encoreCount: 0, beavoCount: 0,
-                baseDeductions: [], bonusDeductions: [], encoreDeductions: [], beavoDeductions: []
-            };
-
-            state.currentSessionResult = newRound;
-            renderCurrentResult(newRound);
-            const _rounds2 = [...state.historyRounds];
-            const _same2 = _rounds2.findIndex(r => r.eventDate === target.eventDate &&
-                Number(r.sourceOpenedAt || 0) === Number(newRound.sourceOpenedAt || 0));
-            if (_same2 >= 0) _rounds2[_same2] = newRound;
-            else _rounds2.push(newRound);
-            saveHistoryWithLimit(_rounds2);
-            set(DB_REFS.presets, state.presetTeams.filter(p => p.id !== presetId));
-            closePresetModal();
-            showToast("⚡ 已成功從預組隊伍擲球配對完成！");
-        };
-
-        window.generateAllPresetsInLoop = function() {
-            if (state.presetTeams.length === 0) return;
-            showConfirm(`確定要依日期順序一次配對全部 ${state.presetTeams.length} 筆預組隊伍嗎？`, () => {
-                let sortedPresets = [...state.presetTeams].sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''));
-                let tempHistory = [...state.historyRounds];
-                let updatedCustom = [...state.customRestaurants];
-                let lastGeneratedRound = null;
-
-                sortedPresets.forEach(p => {
-                    const teamSizeVal = p.teamSize || 2;
-                    const players = p.players || [];
-                    if (players.length < teamSizeVal) return;
-
-                    const restaurantData = parseRestaurantInput(p.restaurantRaw || '');
-                    if (restaurantData.name && restaurantData.name !== "Google 地圖連結" && !updatedCustom.includes(restaurantData.name)) {
-                        updatedCustom.push(restaurantData.name);
-                    }
-
-                    const origHistory = state.historyRounds;
-                    state.historyRounds = tempHistory;
-                    const pairingRes = drawPairingAlgorithm(players, teamSizeVal, p.eventDate);
-                    state.historyRounds = origHistory;
-
-                    const newRound = {
-                        eventDate: p.eventDate,
-                        restaurantName: restaurantData.name,
-                        mapUrl: restaurantData.url,
-                        mealTime: p.mealTime || '',
-                        teams: pairingRes.teams,
-                        bye: pairingRes.bye,
-                        usedMatchesCount: 0,
-                        matchUsageText: '0 場',
-                        baseCount: 0, bonusCount: 0, encoreCount: 0, beavoCount: 0,
-                        baseDeductions: [], bonusDeductions: [], encoreDeductions: [], beavoDeductions: []
-                    };
-                    tempHistory.push(newRound);
-                    lastGeneratedRound = newRound;
-                });
-
-                if (updatedCustom.length !== state.customRestaurants.length) {
-                    set(DB_REFS.customRestaurants, updatedCustom);
-                }
-                saveHistoryWithLimit(tempHistory);
-                remove(DB_REFS.presets);
-                if (lastGeneratedRound) {
-                    state.currentSessionResult = lastGeneratedRound;
-                    renderCurrentResult(lastGeneratedRound);
-                }
-                closePresetModal();
-                showToast("🔥 全部預組隊伍已批次配對完成！");
-            });
-        };
-
-        window.pasteClipboardEditPreset = async function() {
-            try {
-                if (navigator.clipboard && navigator.clipboard.readText) {
-                    const text = await navigator.clipboard.readText();
-                    if (text) {
-                        document.getElementById('editPresetRestaurant').value = text.trim();
-                        filterEditPresetRestaurants();
-                    }
-                } else showToast("請手動長按輸入框貼上！");
-            } catch (err) { showToast("請授權剪貼簿讀取權限，或手動貼上！"); }
-        };
-
-        window.filterEditPresetRestaurants = function() {
-            const val = document.getElementById('editPresetRestaurant').value.trim().toLowerCase();
-            renderEditPresetRestaurantList(val);
-        };
-
-        window.selectEditPresetRestaurant = function(name) {
-            document.getElementById('editPresetRestaurant').value = name;
-        };
-
-        function renderEditPresetRestaurantList(filterVal = '') {
-            const container = document.getElementById('editPresetRestaurantList');
-            if (!container) return;
-            const list = getAllRestaurants().filter(r => r.toLowerCase().includes(filterVal));
-            if (list.length === 0) {
-                container.innerHTML = '<div class="empty-text" style="padding:10px 0;">無歷史餐廳紀錄</div>';
-                return;
-            }
-            const lastUsedMap = getRestaurantLastUsedDatesMap();
-            container.innerHTML = list.map(name => {
-                const escapedName = escapeJsStr(name);
-                const encodedKey = encodeFirebaseKey(name);
-                const reviews = state.restaurantReviewsData[encodedKey] || state.restaurantReviewsData[name] || {};
-                const reviewsArr = Object.values(reviews).filter(r => !r.isModerated);
-                const isPinned = state.pinnedRestaurants.includes(name);
-                const pinMark = isPinned ? '📌 ' : '📍 ';
-                const lastDate = lastUsedMap[name] ? `<span style="font-size:0.75rem; color:var(--text-sub); font-weight:700; margin-left:4px;">(${lastUsedMap[name]})</span>` : '';
-
-                let ratingBadge = '';
-                if (reviewsArr.length > 0) {
-                    let total = reviewsArr.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
-                    const avg = (total / reviewsArr.length).toFixed(1);
-                    ratingBadge = `<span style="font-size:0.78rem; color:#D97706; font-weight:900; margin-left:4px;">★${avg}</span>`;
-                }
-                return `<div class="modal-rest-item" onclick="selectEditPresetRestaurant('${escapedName}')">
-                    <span class="rest-name">${pinMark}${escapeHtml(name)}${lastDate}${ratingBadge}</span>
-                    <div style="display:flex; gap:4px; flex-shrink:0;">
-                        <button type="button" class="btn-edit" style="padding:2px 6px; font-size:0.75rem; min-height:28px;" onclick="event.stopPropagation(); openRestaurantReviewModal('${escapedName}')" title="查看與發表評價">⭐ 評價</button>
-                        <button type="button" class="btn-del-rest" onclick="deleteRestaurant(event, '${escapedName}')" title="從選單移除此餐廳">🗑️</button>
-                    </div>
-                </div>`;
-            }).join('');
-        }
-        function renderPresetModalList() {
-            const container = document.getElementById('presetListContainer');
-            const loopBtn = document.getElementById('btnPairAllPresets');
-
-            if (state.presetTeams.length === 0) {
-                container.innerHTML = '<div class="empty-text">無預選隊伍紀錄</div>';
-                if (loopBtn) loopBtn.style.display = 'none';
-                return;
-            }
-
-            if (loopBtn) loopBtn.style.display = 'inline-flex';
-            let sortedPresets = [...state.presetTeams].sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''));
-
-            container.innerHTML = sortedPresets.map((p, idx) => {
-                const pDateText = formatDateWithDay(p.eventDate);
-                const restData = parseRestaurantInput(p.restaurantRaw);
-                const restName = restData.name ? `📍 ${escapeHtml(restData.name)}` : '未指定餐廳';
-                const mealInfo = p.mealTime ? ` (⏰ ${escapeHtml(p.mealTime)})` : '';
-                const pListStr = escapeHtml((p.players || []).join('、'));
-
-                const isDisabled = idx > 0;
-                const cardClass = isDisabled ? 'preset-card disabled-preset pop-in' : 'preset-card pop-in';
-                const btnStyle = isDisabled 
-                    ? 'padding: 6px 12px; font-size: 0.8rem; min-height:38px; background:#CBD5E1; color:#64748B; border-color:#94A3B8; cursor:not-allowed;' 
-                    : 'padding: 6px 12px; font-size: 0.8rem; min-height:38px;';
-                const btnText = isDisabled ? '⚔️ 狂刀三浪還在浪' : '⚡ 直接擲球配對';
-
-                return `<div class="${cardClass}">
-                    <div class="preset-date" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                        <span>📅 ${pDateText} (${p.teamSize || 2}人一組) ${isDisabled ? '🔒' : ''}</span>
-                        <button type="button" class="btn-edit" style="padding:3px 8px; font-size:0.78rem; min-height:30px; font-weight:800;" onclick="openEditPresetModal('${p.id}', event)">✏️ 編輯</button>
-                    </div>
-                    <div class="preset-details" style="margin-top:4px;">
-                        <div>🍽️ ${restName}${mealInfo}</div>
-                        <div>👥 訓練家 (${p.players ? p.players.length : 0}人): ${pListStr}</div>
-                    </div>
-                    <div class="preset-actions">
-                        <button type="button" class="action-btn btn-primary" style="${btnStyle}" onclick="generateFromPreset('${p.id}', ${isDisabled}, event)">${btnText}</button>
-                        <button type="button" class="btn-copy" style="min-height:38px;" onclick="loadPresetToMain('${p.id}')">帶入資料</button>
-                        <button type="button" class="btn-danger" style="min-height:38px;" onclick="deletePreset('${p.id}', event)">刪除</button>
-                    </div>
-                </div>`;
-            }).join('');
         }
 
         /* ==================== 9. 預訂與歷史對戰圖鑑 ==================== */
@@ -7729,7 +7187,6 @@
 
         function refreshRestaurantPickers() {
             renderModalRestaurantList();
-            renderEditPresetRestaurantList();
             populateReviewRestaurantSelect();
             renderNewEventRestQuick();
         }
@@ -7797,14 +7254,6 @@
             const data = snapshot.val();
             state.hiddenRestaurants = data ? (Array.isArray(data) ? data.filter(Boolean) : Object.values(data)) : [];
             refreshRestaurantPickers();
-        });
-
-        onValue(DB_REFS.presets, (snapshot) => {
-            const data = snapshot.val();
-            state.presetTeams = data ? (Array.isArray(data) ? data.filter(Boolean) : Object.values(data)) : [];
-            const badge = document.getElementById('presetBadgeCount');
-            if (badge) badge.innerText = `(${state.presetTeams.length})`;
-            if (document.getElementById('presetModal').style.display === 'flex') renderPresetModalList();
         });
 
         onValue(DB_REFS.trainerPresets, (snapshot) => {
