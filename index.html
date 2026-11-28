@@ -4328,8 +4328,8 @@
             /* 邀請分享：截止前才顯示（截止後邀人來也沒得報名） */
             const shareBlock = locked ? '' : `
                 <div class="sg-share">
-                    <button type="button" class="sg-share-btn line" onclick="inviteEventToLine('${escapeJsStr(key)}')">💬 邀請到 LINE</button>
-                    <button type="button" class="sg-share-btn copy" onclick="copyEventInvite('${escapeJsStr(key)}')">📋 複製邀請</button>
+                    <button type="button" class="sg-share-btn line" onclick="inviteEventToLine('${escapeJsStr(key)}')">💬 分享到 LINE</button>
+                    <button type="button" class="sg-share-btn copy" onclick="copyEventInvite('${escapeJsStr(key)}')">📋 複製訊息</button>
                 </div>`;
 
             if (countLabel) countLabel.textContent = '';
@@ -4555,7 +4555,7 @@
         function buildEventInviteText(key) {
             const ev = (eventState.open || {})[key] || {};
             const lines = [];
-            lines.push('🐻❄️ 白熊保齡球 — 活動邀請');
+            lines.push('🐻❄️ 白熊保齡球 — 活動分享');
             lines.push('');
             lines.push(`📅 時間：${fmtEventKey(key)}`);
             if (ev.restaurant) lines.push(`🍽️ 餐廳：${ev.restaurant}`);
@@ -4578,7 +4578,7 @@
             const text = buildEventInviteText(key);
             try {
                 await navigator.clipboard.writeText(text);
-                showToast('邀請訊息已複製，貼到任何群組都可以');
+                showToast('訊息已複製，貼到任何群組都可以');
             } catch (e) {
                 copyToClipboard(text);
             }
