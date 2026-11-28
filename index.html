@@ -328,6 +328,8 @@
             border-radius: 999px; padding: 3px 10px; text-decoration: none;
             min-height: 28px; display: inline-flex; align-items: center;
         }
+        .sg-ev-wrap { display: flex; flex-direction: column; }
+        .sg-ev-remind-row { display: flex; justify-content: flex-end; padding: 0 4px 8px; margin-top: -4px; }
         #drawStuckNotice {
             background: var(--warn-bg); border: 1.5px solid var(--orange-border);
             border-radius: 10px; padding: 10px 12px; margin: 10px 0;
@@ -3901,7 +3903,7 @@
 
             /* 整張卡就是按鈕；截止後仍可點（晚報名會補進圖鑑） */
             const disabled = '';
-            return `<button type="button" class="sg-ev-card${st.joined ? ' is-joined' : ''}${st.locked ? ' is-locked' : ''}"
+            const card = `<button type="button" class="sg-ev-card${st.joined ? ' is-joined' : ''}${st.locked ? ' is-locked' : ''}"
                         data-evkey="${escapeHtml(st.key)}"
                         onclick="toggleSignup('${escapeJsStr(st.key)}')"${disabled}
                         aria-label="${escapeHtml(fmtEventKey(st.key) + ' ' + st.badge)}">
@@ -3920,6 +3922,13 @@
                 </div>
                 <span class="sg-ev-ind ${st.indClass}" data-role="ind">${st.ind}</span>
             </button>`;
+            /* 提醒連結要放在 button 外面（a 不能包在 button 裡），
+               只有還沒抽籤的場次才需要提醒 */
+            const remindUrl = st.locked ? '' : generateDrawReminderUrl(st.key);
+            const remindRow = remindUrl
+                ? `<div class="sg-ev-remind-row"><a href="${remindUrl}" target="_blank" rel="noopener" class="sg-dl-remind">🔔 加到行事曆：${escapeHtml(st.remain)}後抽籤</a></div>`
+                : '';
+            return `<div class="sg-ev-wrap">${card}${remindRow}</div>`;
         }
 
         /* 就地更新單張卡：只改這張的樣式與文字，不重繪整區（避免頁面滑動） */
@@ -3943,6 +3952,25 @@
             if (hint) hint.textContent = st.hint;
             const ariaEl = el;
             ariaEl.setAttribute('aria-label', fmtEventKey(key) + ' ' + st.badge);
+
+            /* 提醒列跟著狀態更新：抽籤後就不該再叫人加行事曆 */
+            const wrap = el.closest('.sg-ev-wrap');
+            if (wrap) {
+                const oldRow = wrap.querySelector('.sg-ev-remind-row');
+                const url = st.locked ? '' : generateDrawReminderUrl(key);
+                if (!url) {
+                    if (oldRow) oldRow.remove();
+                } else {
+                    const nextHtml = `<a href="${url}" target="_blank" rel="noopener" class="sg-dl-remind">🔔 加到行事曆：${escapeHtml(st.remain)}後抽籤</a>`;
+                    if (oldRow) oldRow.innerHTML = nextHtml;
+                    else {
+                        const row = document.createElement('div');
+                        row.className = 'sg-ev-remind-row';
+                        row.innerHTML = nextHtml;
+                        wrap.appendChild(row);
+                    }
+                }
+            }
         }
 
         /* 切換：未報名 → 直接報名；已報名/被預選 → 先跳確認視窗再取消 */
