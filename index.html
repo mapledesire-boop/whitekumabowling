@@ -148,6 +148,46 @@
 
         /* ===== 抽籤出賽名單預覽 ===== */
         .draw-roster { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+        /* ===== 抽籤作業：場次卡片（與報名卡同一套語彙） ===== */
+        .draw-ev-cards { display: flex; flex-direction: column; gap: 10px; }
+        .draw-ev-card {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            text-align: left; font-family: inherit; cursor: pointer;
+            background: var(--card-bg); border: 2px solid var(--border-soft);
+            border-radius: 16px; padding: 14px 16px;
+            transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .draw-ev-card:active:not(:disabled) { transform: scale(0.985); }
+        .draw-ev-card:focus-visible { outline: 3px solid var(--poke-blue); outline-offset: 2px; }
+        .draw-ev-card.is-active {
+            border-color: var(--poke-blue); background: var(--poke-blue-light);
+        }
+        .draw-ev-card.is-locked { cursor: default; opacity: 0.8; }
+        .draw-ev-main { flex: 1 1 auto; min-width: 0; }
+        .draw-ev-head {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 8px; flex-wrap: wrap;
+        }
+        .draw-ev-date { font-weight: 900; font-size: 0.94rem; color: var(--poke-blue); }
+        .draw-ev-sub { font-size: 0.78rem; color: var(--text-mid); margin-top: 6px; line-height: 1.6; }
+        .draw-ev-hint {
+            font-size: 0.72rem; font-weight: 800; color: var(--text-faint); margin-top: 6px;
+        }
+        .draw-ev-card.is-active .draw-ev-hint { color: var(--poke-blue); opacity: 0.9; }
+        .draw-ev-ind {
+            flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; font-weight: 900; line-height: 1;
+            background: var(--surface-3); color: var(--text-faint);
+            transition: background-color 0.18s ease, color 0.18s ease;
+        }
+        .draw-ev-card.is-active .draw-ev-ind { background: var(--poke-blue); color: #fff; }
+        .draw-ev-empty {
+            text-align: center; padding: 18px; border-radius: 14px;
+            border: 2px dashed var(--border-line); color: var(--text-faint);
+            font-size: 0.84rem; font-weight: 800; line-height: 1.7;
+        }
         .draw-roster .roster-chip {
             border: 1.5px solid var(--border-soft); border-radius: 999px; background: var(--card-bg);
             padding: 5px 11px; font-size: 0.78rem; font-weight: 700; color: var(--text-mid);
@@ -1798,11 +1838,18 @@
             <div style="height:0;"></div>
 
     <div class="box draw-in-modal" id="drawBox" data-perm="draw">
+        <!-- 預組隊伍庫入口（沿用舊版文案） -->
+        <button type="button" class="btn-preset-trigger" onclick="openPresetModal()">
+            📅 預組隊伍庫 <span id="presetBadgeCount">(0)</span>
+        </button>
+
         <div class="input-group">
             <label>📅 活動場次</label>
-            <select id="drawEventSelect" onchange="onDrawEventSelectChange()">
+            <!-- 保留 select 供既有程式讀值；畫面改由卡片呈現 -->
+            <select id="drawEventSelect" onchange="onDrawEventSelectChange()" style="display:none;">
                 <option value="">尚無開放的活動</option>
             </select>
+            <div id="drawEventCards" class="draw-ev-cards"></div>
             <div id="drawEventMeta" style="font-size:0.78rem;color:var(--text-sub);margin-top:6px;line-height:1.6;"></div>
             <input type="hidden" id="eventDate">
             <input type="hidden" id="eventTime" value="14:00">
@@ -1825,6 +1872,7 @@
         
         <div class="draw-actions-row">
             <button type="button" id="btnGenerate" class="action-btn btn-primary" onclick="generateTeams()">⚡ 擲球配對</button>
+            <button type="button" class="action-btn btn-preset-save" onclick="saveToPresets()">📌 預組隊伍</button>
             <button type="button" class="action-btn btn-secondary" onclick="clearAll()">重置</button>
         </div>
 
@@ -3069,8 +3117,70 @@
             sel.innerHTML = list.map(e =>
                 `<option value="${escapeHtml(e.key)}">${escapeHtml(fmtEventKey(e.key))}</option>`).join('');
             if (cur && list.some(e => e.key === cur)) sel.value = cur;
+            else sel.value = list[0].key;
+            renderDrawEventCards();
             window.onDrawEventSelectChange();
         }
+
+        /* 抽籤場次卡片：整張可點，選定後才顯示名單與擲球按鈕 */
+        function renderDrawEventCards() {
+            const box = document.getElementById('drawEventCards');
+            const sel = document.getElementById('drawEventSelect');
+            if (!box || !sel) return;
+            const list = openEventsList();
+            if (!list.length) {
+                box.innerHTML = `<div class="draw-ev-empty">目前沒有開放的活動<br>請先到「建立活動」開放報名</div>`;
+                return;
+            }
+            const cur = sel.value;
+            box.innerHTML = list.map(e => {
+                const ev = e;
+                const players = playersForEvent(e.key);
+                const locked = hasDrawResultFor(e.key);
+                const active = e.key === cur;
+                const sub = [];
+                if (ev.restaurant) sub.push('🍽️ ' + escapeHtml(ev.restaurant));
+                if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
+                if (Number(ev.teamSize)) sub.push('👥 ' + Number(ev.teamSize) + ' 人一組');
+                sub.push('可抽 ' + players.length + ' 人');
+
+                const badge = locked ? '✅ 已抽出' : (players.length ? '🎲 可抽籤' : '⏳ 尚無名單');
+                const badgeClass = locked ? 'ok' : (players.length ? 'wait' : 'muted');
+                const hint = active ? '已選定這場' : '點一下選這場';
+
+                return `<button type="button" class="draw-ev-card${active ? ' is-active' : ''}"
+                            data-drawkey="${escapeHtml(e.key)}"
+                            onclick="selectDrawEvent('${escapeJsStr(e.key)}')">
+                    <div class="draw-ev-main">
+                        <div class="draw-ev-head">
+                            <span class="draw-ev-date">${escapeHtml(fmtEventKey(e.key))}</span>
+                            <span class="sg-ev-badge ${badgeClass}">${badge}</span>
+                        </div>
+                        <div class="draw-ev-sub">${sub.join('　')}</div>
+                        <div class="draw-ev-hint">${hint}</div>
+                    </div>
+                    <span class="draw-ev-ind">${active ? '✓' : '🎲'}</span>
+                </button>`;
+            }).join('');
+        }
+
+        /* 點卡片選場次：只切換選取狀態，不重繪整區、不滑動 */
+        window.selectDrawEvent = function (key) {
+            const sel = document.getElementById('drawEventSelect');
+            if (!sel) return;
+            if (!Array.from(sel.options).some(o => o.value === key)) return;
+            sel.value = key;
+            /* 就地更新卡片選取樣式 */
+            document.querySelectorAll('#drawEventCards .draw-ev-card').forEach(c => {
+                const on = c.getAttribute('data-drawkey') === key;
+                c.classList.toggle('is-active', on);
+                const ind = c.querySelector('.draw-ev-ind');
+                if (ind) ind.textContent = on ? '✓' : '🎲';
+                const hint = c.querySelector('.draw-ev-hint');
+                if (hint) hint.textContent = on ? '已選定這場' : '點一下選這場';
+            });
+            window.onDrawEventSelectChange();
+        };
 
         function renderEventAdminList() {
             const box = document.getElementById('eventAdminList');
@@ -3492,11 +3602,7 @@
                 showToast('這場活動不在抽籤清單中');
                 return;
             }
-            sel.value = key;
-            window.onDrawEventSelectChange();
-            const pane = document.getElementById('drawPane');
-            const box = document.getElementById('drawBox');
-            if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            window.selectDrawEvent(key);
             const n = playersForEvent(key).length;
             showToast(`已選定這場，共 ${n} 人可以抽籤`);
         };
@@ -5807,20 +5913,27 @@
 
         window.saveToPresets = function() {
             if (!requirePerm('preset', '預組隊伍庫管理')) return;
-            const dateInputVal = document.getElementById('eventDate').value;
-            const timeInputVal = document.getElementById('eventTime').value || '14:00';
-            const mealTimeVal = document.getElementById('mealTime').value || '';
-            const rawText = document.getElementById('nameInput').value;
-            const players = Array.from(new Set(rawText.split('\n').map(n => n.trim()).filter(n => n.length > 0)));
+            /* 以目前選定的活動場次為準（抽籤改卡片後，日期來自場次而非輸入框） */
+            const selEl = document.getElementById('drawEventSelect');
+            const key = selEl ? selEl.value : '';
+            if (!key) return showToast("請先選擇要預組的活動場次！");
 
-            if (!dateInputVal) return showToast("請選擇預組隊伍的日期！");
-            if (players.length < 2) return showToast("請至少選擇 2 位登場訓練家再進行預估組隊！");
+            const ev = (eventState.open || {})[key] || {};
+            const mealTimeVal = ev.mealTime || (document.getElementById('mealTime') || {}).value || '';
+            const players = playersForEvent(key);
+            if (players.length < 2) return showToast("請至少 2 位登場訓練家再進行預組！");
+
+            const existing = state.presetTeams.find(p => p.eventDate === key);
+            if (existing) {
+                showToast("這場已經在預組隊伍庫裡了，請到預組隊伍庫編輯");
+                return;
+            }
 
             const newPreset = {
                 id: 'preset_' + Date.now(),
-                eventDate: `${dateInputVal}T${timeInputVal}`,
-                teamSize: state.selectedTeamSize,
-                restaurantRaw: state.selectedRestaurantRaw,
+                eventDate: key,
+                teamSize: Number(ev.teamSize) || state.selectedTeamSize || 2,
+                restaurantRaw: ev.restaurant || state.selectedRestaurantRaw || '',
                 mealTime: mealTimeVal,
                 players
             };
@@ -5843,6 +5956,13 @@
             document.getElementById('mealTime').value = target.mealTime || '18:00';
             document.getElementById('nameInput').value = (target.players || []).join('\n');
             syncTagsWithTextarea();
+
+            /* 若該預組對應的活動還在開放中，順便把抽籤卡片選到那一場 */
+            const open = openEventsList();
+            if (open.some(e => e.key === target.eventDate)) {
+                window.selectDrawEvent(target.eventDate);
+            }
+
             closePresetModal();
             showToast("已成功帶入該筆預組隊伍資料！");
         };
