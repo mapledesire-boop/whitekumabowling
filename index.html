@@ -3111,7 +3111,9 @@
             if (!box) return;
             if (!key) { box.innerHTML = ''; return; }
             const ev = (eventState.open || {})[key] || {};
-            const base = Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : [];
+            const declined3 = declinedNamesOf(key);
+            const base = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : [])
+                .filter(n => !declined3.has(String(n).trim()));
             const regs = regListOf(key).map(r => (r.name || '').trim()).filter(Boolean)
                 .filter(n => !base.includes(n));
             const chips = [
@@ -3236,15 +3238,22 @@
             });
             box.innerHTML = list.map(ev => {
                 const regs = regListOf(ev.key);
-                /* 人數＝管理員勾選的基本隊員 + 自己報名的人（同名去重） */
-                const base = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
-                const baseSet = new Set(base.map(n => String(n).trim()));
+                /* 人數＝管理員勾選的基本隊員 + 自己報名的人（同名去重）
+                   婉拒者（自己按了取消）不算在內，但管理員仍看得到，
+                   以刪除線標示「已婉拒」，才知道誰退出過。 */
+                const declinedAdm = declinedNamesOf(ev.key);
+                const baseAll = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
+                const base = baseAll.filter(n => !declinedAdm.has(String(n).trim()));
+                const baseSet = new Set(baseAll.map(n => String(n).trim()));
                 const extraRegs = regs.filter(r => !baseSet.has(String((r.name || '').trim())));
                 const totalPeople = base.length + extraRegs.length;
 
                 /* 名單：基本隊員在前，額外報名者在後，各自標記來源 */
                 const chipList = [
                     ...base.map(n => `<span class="adm-chip base">${escapeHtml(n)}</span>`),
+                    ...baseAll
+                        .filter(n => declinedAdm.has(String(n).trim()))
+                        .map(n => `<span class="adm-chip reg" style="opacity:0.55;text-decoration:line-through;" title="已婉拒">${escapeHtml(n)}</span>`),
                     ...extraRegs.map(r => `<span class="adm-chip reg">${escapeHtml(r.name || '匿名')}</span>`)
                 ];
                 const names = chipList.length ? chipList.join('') : '尚無人報名';
@@ -4018,8 +4027,11 @@
             const dlText = deadlineText(key);
             const remain = remainText(key);
 
-            const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
-            const baseSet = new Set(baseList.map(n => String(n).trim()));
+            /* 扣掉婉拒者，不然取消報名後人數仍不變 */
+            const declined2 = declinedNamesOf(key);
+            const baseListAll2 = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
+            const baseList = baseListAll2.filter(n => !declined2.has(String(n).trim()));
+            const baseSet = new Set(baseListAll2.map(n => String(n).trim()));
             const extraRegs = regListOf(key).filter(r => !baseSet.has(String((r.name || '').trim())));
             const total = baseList.length + extraRegs.length;
 
@@ -4083,7 +4095,7 @@
                         <span class="sg-ev-date">${escapeHtml(fmtEventKey(st.key))}</span>
                         <span class="sg-ev-badge ${st.badgeClass}" data-role="badge">${st.badge}</span>
                     </div>
-                    <div class="sg-ev-sub">${sub.join('　')}</div>
+                    <div class="sg-ev-sub" data-role="sub">${sub.join('　')}</div>
                     ${st.dlText
                         ? (st.locked
                             ? `<div class="sg-ev-dl">🎲 已抽籤${st.joined ? '' : '・仍可報名'}</div>`
@@ -4121,6 +4133,43 @@
             if (ind) { ind.className = 'sg-ev-ind ' + st.indClass; ind.textContent = st.ind; }
             const hint = el.querySelector('[data-role="hint"]');
             if (hint) hint.textContent = st.hint;
+
+            /* 名單與人數也要跟著更新，否則取消報名後卡片還顯示舊人數 */
+            /* 多場次卡：人數寫在 sub 行，重算並替換 */
+            const subEl = el.querySelector('[data-role="sub"]');
+            if (subEl) {
+                const declinedS = declinedNamesOf(key);
+                const baseAllS = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
+                const baseS = baseAllS.filter(n => !declinedS.has(String(n).trim()));
+                const baseSetS = new Set(baseAllS.map(n => String(n).trim()));
+                const extraS = regListOf(key).filter(r => !baseSetS.has(String((r.name || '').trim())));
+                const subParts = [];
+                const rn = (ev && ev.restaurant) ? String(ev.restaurant).trim() : '';
+                subParts.push('🍽️ ' + (rn ? escapeHtml(rn) : '餐廳未定'));
+                if (ev.mealTime) subParts.push('⏰ ' + escapeHtml(ev.mealTime));
+                subParts.push('👥 ' + (baseS.length + extraS.length) + ' 人');
+                subEl.innerHTML = subParts.join('　');
+            }
+
+            const rosterEl = el.querySelector('[data-role="roster"]');
+            if (rosterEl) {
+                const declinedP = declinedNamesOf(key);
+                const baseAllP = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
+                const baseP = baseAllP.filter(n => !declinedP.has(String(n).trim()));
+                const baseSetP = new Set(baseAllP.map(n => String(n).trim()));
+                const extraP = regListOf(key).filter(r => !baseSetP.has(String((r.name || '').trim())));
+                const myUidP = authState.user ? authState.user.uid : null;
+                const chipsP = baseP.map(n => `<span class="signup-chip base">${escapeHtml(n)}</span>`).join('')
+                    + extraP.map(r => {
+                        const isMe = myUidP && r.uid === myUidP;
+                        const nm = r.name || r.email || '匿名';
+                        return `<span class="signup-chip ${isMe ? 'me' : ''}">${isMe ? '⭐ ' : ''}${escapeHtml(nm)}</span>`;
+                    }).join('');
+                rosterEl.innerHTML = chipsP || '<span class="signup-empty">目前尚無人報名</span>';
+                const cntEl = el.querySelector('[data-role="rosterCount"]');
+                if (cntEl) cntEl.textContent = baseP.length + extraP.length + ' 人';
+            }
+
             const ariaEl = el;
             ariaEl.setAttribute('aria-label', fmtEventKey(key) + ' ' + st.badge);
 
@@ -4169,8 +4218,20 @@
                             /* 已抽籤的場次要同步把名字從圖鑑拿掉，不然會留一個空位 */
                             const myName = myNickname() || u.displayName || '';
                             if (myName) removePlayerFromRound(key, myName);
+
+                            /* 先把婉拒者從畫面上的名單拿掉（不等監聽回來，
+                               否則使用者會看到人數沒變、以為沒成功） */
+                            regState.declines = regState.declines || {};
+                            regState.declines[key] = regState.declines[key] || {};
+                            regState.declines[key][u.uid] = { name: myName, at: Date.now() };
+                            /* 若自己也在 registrations 內，同步從本地快取移除 */
+                            if (regState.events && regState.events[key]) {
+                                delete regState.events[key][u.uid];
+                            }
                             patchSignupCard(key);
                             showToast('已取消報名');
+                            /* 監聽晚一步回來時再校準一次 */
+                            setTimeout(() => { try { patchSignupCard(key); } catch (e) {} }, 700);
                         } catch (e) {
                             console.error('取消報名失敗:', e);
                             showToast('取消失敗');
@@ -4249,8 +4310,12 @@
 
             const picker = '';
 
-            const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
-            const baseSet = new Set(baseList.map(n => String(n).trim()));
+            /* 基本隊員要扣掉「已婉拒（自己按取消）」的人，
+               否則取消報名後人數不會減少、名字還留在名單上。 */
+            const declined = declinedNamesOf(key);
+            const baseListAll = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
+            const baseList = baseListAll.filter(n => !declined.has(String(n).trim()));
+            const baseSet = new Set(baseListAll.map(n => String(n).trim()));
             // 基本隊員若也按了報名，不要重複顯示、不要重複計數
             const extraRegs = list.filter(r => !baseSet.has(String((r.name || '').trim())));
 
@@ -4355,9 +4420,9 @@
                         </div>
                         ${infoHtml}
                         <div class="sg-ev-sub" style="margin-top:10px;">
-                            👥 參加名單　<b style="color:var(--poke-purple);">${totalPeople} 人</b>
+                            👥 參加名單　<b style="color:var(--poke-purple);" data-role="rosterCount">${totalPeople} 人</b>
                         </div>
-                        <div class="sg-ev-roster">${chipsBlock}</div>
+                        <div class="sg-ev-roster" data-role="roster">${chipsBlock}</div>
                         ${meLine ? `<div style="margin-top:8px;">${meLine}</div>` : ''}
                         <div class="sg-ev-hint" data-role="hint">${escapeHtml(hint2)}</div>
                     </div>
