@@ -323,11 +323,35 @@
         }
         .sg-ev-list { display: flex; flex-direction: column; gap: 8px; }
         .sg-ev-card {
-            display: block; width: 100%; text-align: left; cursor: pointer;
+            display: flex; align-items: center; gap: 10px;
             background: var(--card-bg); border: 2px solid var(--border-soft);
             border-radius: 14px; padding: 12px 14px; transition: var(--transition);
         }
-        .sg-ev-card:active { transform: scale(0.985); border-color: var(--poke-blue); }
+        .sg-ev-card.is-joined {
+            border-color: var(--ok-border); background: var(--ok-bg);
+        }
+        .sg-ev-main { flex: 1 1 auto; min-width: 0; }
+        .sg-ev-act { flex: 0 0 auto; }
+        .sg-ev-toggle {
+            min-width: 84px; min-height: 44px; border-radius: 12px; border: none;
+            font-weight: 900; font-size: 0.86rem; cursor: pointer;
+            transition: var(--transition); font-family: inherit;
+        }
+        .sg-ev-toggle.join {
+            background: var(--poke-blue); color: #fff;
+            box-shadow: 0 3px 0 var(--poke-blue-dark, #2a5bb8);
+        }
+        .sg-ev-toggle.join:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--poke-blue-dark, #2a5bb8); }
+        .sg-ev-toggle.cancel {
+            background: var(--surface-2, #fff); color: var(--danger-text);
+            border: 2px solid var(--danger-border);
+        }
+        .sg-ev-toggle.cancel:active { transform: scale(0.97); }
+        .sg-ev-locked {
+            font-size: 0.76rem; font-weight: 900; color: var(--text-faint);
+            padding: 0 6px; white-space: nowrap;
+        }
+        .sg-ev-locked.ok { color: var(--ok-text); }
         .sg-ev-head {
             display: flex; justify-content: space-between; align-items: center;
             gap: 8px; flex-wrap: wrap;
@@ -1476,7 +1500,7 @@
             </div>
             <div id="confirmModalText" style="font-size: 0.95rem; color: var(--text-mid); font-weight: 800; margin-bottom: 18px; white-space: pre-line;"></div>
             <div class="btn-action">
-                <button type="button" class="action-btn btn-secondary" onclick="closeConfirmModal(false)">取消</button>
+                <button type="button" class="action-btn btn-secondary" id="confirmModalCancelBtn" onclick="closeConfirmModal(false)">取消</button>
                 <button type="button" class="action-btn btn-primary" id="confirmModalSubmitBtn" onclick="closeConfirmModal(true)">確定</button>
             </div>
         </div>
@@ -3742,19 +3766,22 @@
             el.textContent = (ms > 0 && Date.now() < ms) ? remainText(k) : '已截止';
         }
 
-        /* 多場次清單：一場一張小卡，顯示狀態與人數，點一下展開 */
+        /* 多場次清單：一場一張卡，直接在卡上切換報名狀態，不需要展開 */
         function renderSignupEventList(list0) {
             const myUid = authState.user ? authState.user.uid : null;
+
             const cards = list0.map(e => {
                 const ev = e;
                 const locked = isSignupLocked(e.key);
                 const joined = myUid ? isInRoster(e.key) : false;
-                const regs = regListOf(e.key);
-                const baseN = Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean).length : 0;
-                const total = baseN + regs.filter(r =>
-                    !(Array.isArray(ev.baseMembers) && ev.baseMembers.map(String).map(x => x.trim()).includes(String(r.name || '').trim()))).length;
                 const dlText = deadlineText(e.key);
                 const remain = remainText(e.key);
+
+                // 名單人數（基本隊員 + 額外報名，去重）
+                const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
+                const baseSet = new Set(baseList.map(n => String(n).trim()));
+                const extraRegs = regListOf(e.key).filter(r => !baseSet.has(String((r.name || '').trim())));
+                const total = baseList.length + extraRegs.length;
 
                 let badge, badgeClass;
                 if (locked) {
@@ -3763,8 +3790,11 @@
                 } else if (joined) {
                     badge = '✅ 已報名';
                     badgeClass = 'ok';
+                } else if (!myUid) {
+                    badge = '👋 未登入';
+                    badgeClass = 'muted';
                 } else {
-                    badge = '🙋 可報名';
+                    badge = '🙋 未報名';
                     badgeClass = 'wait';
                 }
 
@@ -3773,14 +3803,31 @@
                 if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
                 sub.push('👥 ' + total + ' 人');
 
-                return `<button type="button" class="sg-ev-card" onclick="expandSignupEvent('${escapeJsStr(e.key)}')">
-                    <div class="sg-ev-head">
-                        <span class="sg-ev-date">${escapeHtml(fmtEventKey(e.key))}</span>
-                        <span class="sg-ev-badge ${badgeClass}">${badge}</span>
+                /* ── 右側切換按鈕 ── */
+                let btn = '';
+                if (locked) {
+                    btn = `<div class="sg-ev-locked">${joined ? '已報名' : '已截止'}</div>`;
+                } else if (!myUid) {
+                    btn = `<button type="button" class="sg-ev-toggle join" onclick="signInWithGoogle()">登入</button>`;
+                } else if (joined) {
+                    btn = `<button type="button" class="sg-ev-toggle cancel" onclick="toggleSignup('${escapeJsStr(e.key)}')">取消</button>`;
+                } else if (baseList.map(x => String(x).trim()).includes(String(myNickname() || '').trim())) {
+                    btn = `<div class="sg-ev-locked ok">已在名單</div>`;
+                } else {
+                    btn = `<button type="button" class="sg-ev-toggle join" onclick="toggleSignup('${escapeJsStr(e.key)}')">＋ 報名</button>`;
+                }
+
+                return `<div class="sg-ev-card${joined ? ' is-joined' : ''}">
+                    <div class="sg-ev-main">
+                        <div class="sg-ev-head">
+                            <span class="sg-ev-date">${escapeHtml(fmtEventKey(e.key))}</span>
+                            <span class="sg-ev-badge ${badgeClass}">${badge}</span>
+                        </div>
+                        <div class="sg-ev-sub">${sub.join('　')}</div>
+                        ${dlText && !locked ? `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(remain)}</div>` : ''}
                     </div>
-                    <div class="sg-ev-sub">${sub.join('　')}</div>
-                    ${dlText && !locked ? `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(remain)}</div>` : ''}
-                </button>`;
+                    <div class="sg-ev-act">${btn}</div>
+                </div>`;
             }).join('');
 
             const mgmtEntries = [];
@@ -3796,9 +3843,35 @@
             }
             const mgmtBlock = mgmtEntries.length ? `<div class="sg-mgmt">${mgmtEntries.join('')}</div>` : '';
 
-            return `<div class="sg-ev-count">共 ${list0.length} 場活動，點選要看的那一場</div>
+            return `<div class="sg-ev-count">共 ${list0.length} 場活動</div>
                 <div class="sg-ev-list">${cards}</div>${mgmtBlock}`;
         }
+
+        /* 卡片上的切換：已報名 → 跳確認視窗後取消；未報名 → 直接報名 */
+        window.toggleSignup = async function (key) {
+            if (!authState.user) { signInWithGoogle(); return; }
+            if (isSignupLocked(key)) { showToast('報名已截止，無法再變更'); return; }
+            if (isInRoster(key)) {
+                // 取消前一律確認
+                window.showConfirm(
+                    '取消後這個場次就不算你一份，之後想參加要重新報名。',
+                    async () => {
+                        try {
+                            await remove(ref(db, `registrations/${key}/${authState.user.uid}`));
+                            showToast('已取消報名');
+                        } catch (e) {
+                            console.error('取消報名失敗:', e);
+                            showToast('取消失敗');
+                        }
+                    },
+                    null,
+                    '⚠️ 取消「' + fmtEventKey(key) + '」的報名？',
+                    { okText: '確定取消報名', cancelText: '繼續參加', danger: true }
+                );
+                return;
+            }
+            await joinEvent(key);
+        };
 
         function renderSignup() {
             const box = document.getElementById('signupBox');
@@ -3984,12 +4057,12 @@
             renderSignupStylesOnce();
         }
 
-        window.joinEvent = async function() {
+        window.joinEvent = async function(eventKey) {
             const u = authState.user;
             if (!u) { showToast('請先登入'); return; }
             const nickname = myNickname();
             if (!nickname) { showToast('請先登入後再報名'); return; }
-            const key = selectedEventKey();
+            const key = eventKey || selectedEventKey();
             if (!key) { showToast('目前沒有開放的活動'); return; }
             if (isSignupLocked(key)) {
                 showToast('報名已截止，無法再變更');
@@ -4020,30 +4093,30 @@
             }
         };
 
-        window.cancelMySignup = async function() {
+        window.cancelMySignup = async function(eventKey) {
             const u = authState.user;
             if (!u) return;
-            const key = selectedEventKey();
+            const key = eventKey || selectedEventKey();
             if (!key) return;
             if (isSignupLocked(key)) {
                 showToast('報名已截止，無法取消。請聯繫管理員');
                 return;
             }
-            window.showConfirm('確定要取消這次報名嗎？', async () => {
-                try {
-                    await remove(ref(db, `registrations/${key}/${u.uid}`));
-                    showToast('已取消報名');
-                if (openEventsList().length > 1) {
-                    setTimeout(() => {
-                        signupState.expandedKey = null;
-                        renderSignup();
-                    }, 900);
-                }
-                } catch (e) {
-                    console.error('取消報名失敗:', e);
-                    showToast('取消失敗');
-                }
-            });
+            window.showConfirm(
+                '取消後這個場次就不算你一份，之後想參加要重新報名。',
+                async () => {
+                    try {
+                        await remove(ref(db, `registrations/${key}/${u.uid}`));
+                        showToast('已取消報名');
+                    } catch (e) {
+                        console.error('取消報名失敗:', e);
+                        showToast('取消失敗');
+                    }
+                },
+                null,
+                '⚠️ 取消「' + fmtEventKey(key) + '」的報名？',
+                { okText: '確定取消報名', cancelText: '繼續參加', danger: true }
+            );
         };
 
         window.openRegAdminModal = function() {
@@ -4135,9 +4208,22 @@
             }, 2500);
         };
 
-        window.showConfirm = function(text, onConfirm, onCancel = null, title = "❓ 請確認") {
-            document.getElementById('confirmModalTitle').innerText = title;
-            document.getElementById('confirmModalText').innerText = text;
+        window.showConfirm = function(text, onConfirm, onCancel = null, title = "❓ 請確認", opts = {}) {
+            const titleEl = document.getElementById('confirmModalTitle');
+            const textEl = document.getElementById('confirmModalText');
+            const okBtn = document.getElementById('confirmModalSubmitBtn');
+            const cancelBtn = document.getElementById('confirmModalCancelBtn');
+
+            titleEl.innerText = title;
+            textEl.innerText = text;
+
+            okBtn.innerText = opts.okText || '確定';
+            cancelBtn.innerText = opts.cancelText || '取消';
+
+            /* 危險動作（如取消報名）用紅色按鈕，避免誤觸 */
+            okBtn.classList.toggle('btn-danger', !!opts.danger);
+            okBtn.classList.toggle('btn-primary', !opts.danger);
+
             state.activeConfirmCallback = { onConfirm, onCancel };
             document.getElementById('customConfirmModal').style.display = 'flex';
         };
