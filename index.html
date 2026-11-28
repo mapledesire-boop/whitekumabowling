@@ -1834,8 +1834,18 @@
             <div id="eventAdminList"><div class="empty-text">載入中...</div></div>
             </div>
 
+    </div>
+    </div>
+
+    <!-- 抽籤作業（獨立彈窗，不再放在建立活動裡） -->
+    <div id="drawWorkModal" class="modal-backdrop" style="display:none; z-index: 2400;">
+        <div class="modal-content" style="max-width: 560px;">
+            <div class="modal-header">
+                <h3>🎲 抽籤作業</h3>
+                <button type="button" class="modal-close" onclick="closeDrawWorkModal()">✖</button>
+            </div>
             <div id="drawPane">
-                <div style="font-size:0.82rem;font-weight:800;color:var(--text-mid);margin:18px 0 8px;">🔴 抽籤作業</div>
+                <div style="font-size:0.82rem;font-weight:800;color:var(--text-mid);margin:0 0 8px;">🔴 抽籤作業</div>
             <div id="drawStuckNotice" style="display:none;"></div>
             <div style="height:0;"></div>
 
@@ -1894,7 +1904,7 @@
     </div>
 
         </div>
-    </div>
+        </div>
     </div>
 
     <!-- 成員權限管理（僅總管理員） -->
@@ -3427,14 +3437,13 @@
         }
 
         window.openEventAdminModal = function() {
-            if (!can('activity') && !can('draw')) { showToast(authState.user ? '你沒有活動管理或抽籤的權限' : '請先用 Google 帳號登入'); return; }
+            if (!can('activity')) { showToast(authState.user ? '你沒有活動建立的權限' : '請先用 Google 帳號登入'); return; }
             document.querySelector('#eventAdminModal .modal-header h3').textContent = '🗂 活動開放管理';
             const listEl = document.getElementById('eventAdminList');
             if (listEl) listEl.style.display = '';
             document.getElementById('eventAdminModal').style.display = 'flex';
             document.getElementById('eventCreatePane').style.display = can('activity') ? '' : 'none';
             document.getElementById('eventAdminListTitle').style.display = can('activity') ? '' : 'none';
-            document.getElementById('drawPane').style.display = can('draw') ? '' : 'none';
             renderNewEventMembers();
             renderNewEventRestQuick();
             applyEventFormDefaults(false);
@@ -3449,20 +3458,19 @@
             document.getElementById('eventAdminModal').style.display = 'none';
         };
 
-        /* 只開「抽籤作業」：隱藏建立活動區，只留抽籤面板 */
+        /* 開「抽籤作業」：獨立彈窗，不再從建立活動裡切換 */
         window.openDrawWorkModal = function() {
             if (!can('draw')) { showToast(authState.user ? '你沒有抽籤的權限' : '請先用 Google 帳號登入'); return; }
-            const modal = document.getElementById('eventAdminModal');
+            const modal = document.getElementById('drawWorkModal');
             if (!modal) return;
-            document.querySelector('#eventAdminModal .modal-header h3').textContent = '🎲 抽籤作業';
-            document.getElementById('eventCreatePane').style.display = 'none';
-            document.getElementById('eventAdminListTitle').style.display = 'none';
-            const listEl = document.getElementById('eventAdminList');
-            if (listEl) listEl.style.display = 'none';
-            document.getElementById('drawPane').style.display = '';
             renderDrawEventOptions();
             renderDrawRosterPreview(document.getElementById('drawEventSelect')?.value || '');
             modal.style.display = 'flex';
+        };
+
+        window.closeDrawWorkModal = function() {
+            const modal = document.getElementById('drawWorkModal');
+            if (modal) modal.style.display = 'none';
         };
 
         /* 把某場報名者帶入抽籤名單（僅管理員） */
