@@ -2260,7 +2260,6 @@
             restaurantReviews: ref(db, 'restaurantReviews'),
             hiddenRestaurants: ref(db, 'hiddenRestaurants'),
             registrations: ref(db, 'registrations'),
-            declines: ref(db, 'signupDeclines'),
             members: ref(db, 'members'),
             openEvents: ref(db, 'openEvents'),
             permissions: ref(db, 'permissions'),
@@ -2405,7 +2404,7 @@
         const memberState = { members: null, ready: false };
         const eventState = { open: null };
         const settingsState = { drawMode: 'manual', theme: 'classic', ready: false };
-        const regState = { events: null, declines: {}, myEventKey: null };
+        const regState = { events: null, myEventKey: null };
 
         function renderAuthBar() {
             const bar = document.getElementById('authBar');
@@ -2878,7 +2877,7 @@
                     eventDate: key,
                     restaurant: (rest && rest.value ? rest.value.trim() : ''),
                     mealTime: (meal && meal.value ? meal.value : ''),
-                    baseMembers: baseMembers,
+                    baseMembers: baseMembersPayload(baseMembers),
                     teamSize: teamSize,
                     openedAt: Date.now(),
                     openedBy: (myNickname() || (authState.user && authState.user.displayName) || 'admin')
@@ -3189,7 +3188,7 @@
             if (!box) return;
             if (!key) { box.innerHTML = ''; return; }
             const ev = (eventState.open || {})[key] || {};
-            const base = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
+            const base = baseNamesOf(ev);
             const regs = regListOf(key).map(r => (r.name || '').trim()).filter(Boolean)
                 .filter(n => !base.includes(n));
             const chips = [
@@ -3314,12 +3313,10 @@
             });
             box.innerHTML = list.map(ev => {
                 const regs = regListOf(ev.key);
-                /* 人數＝管理員勾選的基本隊員 + 自己報名的人（同名去重）
-                   婉拒者（自己按了取消）不算在內，但管理員仍看得到，
-                   以刪除線標示「已婉拒」，才知道誰退出過。 */
-                const declinedAdm = declinedNamesOf(ev.key);
-                const baseAll = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
-                const base = baseAll.filter(n => !declinedAdm.has(String(n).trim()));
+                /* 人數＝管理員勾選的名單 + 自己報名的人（同名去重）。
+                   取消就是真的退出，不保留任何紀錄。 */
+                const baseAll = baseNamesOf(ev);
+                const base = baseAll;
                 const baseSet = new Set(baseAll.map(n => String(n).trim()));
                 const extraRegs = regs.filter(r => !baseSet.has(String((r.name || '').trim())));
                 const totalPeople = base.length + extraRegs.length;
@@ -3327,9 +3324,6 @@
                 /* 名單：基本隊員在前，額外報名者在後，各自標記來源 */
                 const chipList = [
                     ...base.map(n => `<span class="adm-chip base">${escapeHtml(n)}</span>`),
-                    ...baseAll
-                        .filter(n => declinedAdm.has(String(n).trim()))
-                        .map(n => `<span class="adm-chip reg" style="opacity:0.55;text-decoration:line-through;" title="已婉拒">${escapeHtml(n)}</span>`),
                     ...extraRegs.map(r => `<span class="adm-chip reg">${escapeHtml(r.name || '匿名')}</span>`)
                 ];
                 const names = chipList.length ? chipList.join('') : '尚無人報名';
@@ -4045,12 +4039,11 @@
             return !!(node && node[authState.user.uid]);
         }
 
-        /* 我是否已在名單裡（已報名 或 被列為基本隊員且沒婉拒） */
+        /* 我是否已在名單裡（已報名，或被列在基本名單中） */
         function isInRoster(eventKey) {
             if (amIRegistered(eventKey)) return true;
-            if (amIDeclined(eventKey)) return false;
             const ev = (eventState.open || {})[eventKey] || {};
-            const base = Array.isArray(ev.baseMembers) ? ev.baseMembers.map(n => String(n).trim()) : [];
+            const base = baseNamesOf(ev).map(n => String(n).trim());
             const nick = myNickname();
             return !!(nick && base.includes(String(nick).trim()));
         }
@@ -4104,24 +4097,24 @@
             const remain = remainText(key);
 
             /* 管理員預選名單一律計入 */
-            const baseListAll2 = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
+            const baseListAll2 = baseNamesOf(ev);
             const baseList = baseListAll2;
             const baseSet = new Set(baseListAll2.map(n => String(n).trim()));
             const extraRegs = regListOf(key).filter(r => !baseSet.has(String((r.name || '').trim())));
             const total = baseList.length + extraRegs.length;
 
-            const meInRoster = !!myUid && !amIDeclined(key) &&
+            const meInRoster = !!myUid &&
                 baseSet.has(String(myNickname() || '').trim());
             const byAdmin = meInRoster && !joined;
 
             let badge, badgeClass, ind, indClass, hint;
             if (locked) {
-                /* 截止 = 已抽籤。仍可報名，晚報名會自動補進圖鑑 */
+                /* 截止 = 名單已定案，任何人都不再能自己增減 */
                 badge = joined ? '✅ 已報名・已抽籤' : '🎲 已抽籤';
-                badgeClass = joined ? 'ok' : 'wait';
-                ind = joined ? '✓' : '＋';
-                indClass = joined ? 'ok' : 'wait';
-                hint = joined ? '點一下取消報名' : '點一下報名（會補進圖鑑）';
+                badgeClass = joined ? 'ok' : 'muted';
+                ind = joined ? '✓' : '🔒';
+                indClass = joined ? 'ok' : 'muted';
+                hint = '名單已定案，要異動請找管理員';
             } else if (!myUid) {
                 badge = '👋 未登入';
                 badgeClass = 'muted';
@@ -4162,7 +4155,7 @@
             }
             sub.push('👥 ' + st.total + ' 人');
 
-            /* 整張卡就是按鈕；截止後仍可點（晚報名會補進圖鑑） */
+            /* 整張卡就是按鈕；截止後點擊會提示名單已定案 */
             const disabled = '';
             const card = `<button type="button" class="sg-ev-card${st.joined ? ' is-joined' : ''}${st.locked ? ' is-locked' : ''}"
                         data-evkey="${escapeHtml(st.key)}"
@@ -4207,7 +4200,7 @@
             /* 多場次卡：人數寫在 sub 行，重算並替換 */
             const subEl = el.querySelector('[data-role="sub"]');
             if (subEl) {
-                const baseAllS = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
+                const baseAllS = baseNamesOf(ev);
                 const baseS = baseAllS;
                 const baseSetS = new Set(baseAllS.map(n => String(n).trim()));
                 const extraS = regListOf(key).filter(r => !baseSetS.has(String((r.name || '').trim())));
@@ -4229,7 +4222,7 @@
 
             const rosterEl = el.querySelector('[data-role="roster"]');
             if (rosterEl) {
-                const baseAllP = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
+                const baseAllP = baseNamesOf(ev);
                 const baseP = baseAllP;
                 const baseSetP = new Set(baseAllP.map(n => String(n).trim()));
                 const extraP = regListOf(key).filter(r => !baseSetP.has(String((r.name || '').trim())));
@@ -4256,43 +4249,55 @@
             if (!authState.user) { signInWithGoogle(); return; }
 
             if (isInRoster(key)) {
+                /* 名單在抽籤後就定案，之後只能請管理員處理 */
+                if (isSignupLocked(key)) {
+                    showToast('這場已經抽籤，名單已定案\n要異動請找管理員');
+                    return;
+                }
                 const selfJoined = amIRegistered(key);
                 const sub = selfJoined
-                    ? '取消後這個場次就不算你一份，之後想參加要重新報名。'
-                    : '這是管理員幫你排進名單的。取消後這場就不算你一份，之後想參加再按一次報名。';
+                    ? '取消後就不算你一份，之後想參加要重新報名。'
+                    : '你是被排進名單的。取消後就不算你一份，之後想參加再按一次報名。';
                 window.showConfirm(
                     sub,
                     async () => {
                         try {
                             const u = authState.user;
+                            const myName = myNickname() || u.displayName || '';
+                            /* 自己報名的：刪報名紀錄 */
                             if (selfJoined) {
                                 await remove(ref(db, `registrations/${key}/${u.uid}`));
                             }
-                            /* 被管理員預選的：記一筆婉拒，不動管理員的名單 */
-                            await set(ref(db, `signupDeclines/${key}/${u.uid}`), {
-                                name: myNickname() || u.displayName || '',
-                                at: Date.now()
-                            });
-                            /* 已抽籤的場次要同步把名字從圖鑑拿掉，不然會留一個空位 */
-                            const myName = myNickname() || u.displayName || '';
-                            if (myName) removePlayerFromRound(key, myName);
-
-                            /* 先把婉拒者從畫面上的名單拿掉（不等監聽回來，
-                               否則使用者會看到人數沒變、以為沒成功） */
-                            regState.declines = regState.declines || {};
-                            regState.declines[key] = regState.declines[key] || {};
-                            regState.declines[key][u.uid] = { name: myName, at: Date.now() };
-                            /* 若自己也在 registrations 內，同步從本地快取移除 */
+                            /* 被管理員預選的：把自己從這場名單移除（真正退出，不留紀錄）。
+                               只刪自己那一個 key，資料庫規則才能只放行「刪自己的名字」。 */
+                            const curEv = (eventState.open || {})[key] || {};
+                            const curBase = baseNamesOf(curEv);
+                            const hit = curBase.find(n => String(n).trim() === String(myName).trim());
+                            if (hit) {
+                                if (/[.#$\[\]\/]/.test(hit)) {
+                                    showToast('暱稱含有特殊字元，請找管理員取消');
+                                    return;
+                                }
+                                await remove(ref(db, `openEvents/${key}/baseMembers/${hit}`));
+                            }
+                            /* 本地快取同步，畫面立刻正確（不等監聽回來） */
                             if (regState.events && regState.events[key]) {
                                 delete regState.events[key][u.uid];
                             }
+                            if (myName) {
+                                const evLocal = (eventState.open || {})[key];
+                                if (evLocal) {
+                                    const keptLocal = baseNamesOf(evLocal)
+                                        .filter(n => String(n).trim() !== String(myName).trim());
+                                    eventState.open[key] = { ...evLocal, baseMembers: baseMembersPayload(keptLocal) };
+                                }
+                            }
                             patchSignupCard(key);
                             showToast('已取消報名');
-                            /* 監聽晚一步回來時再校準一次 */
                             setTimeout(() => { try { patchSignupCard(key); } catch (e) {} }, 700);
                         } catch (e) {
-                            console.error('取消報名失敗:', e);
-                            showToast('取消失敗');
+                            console.error('取消報名失敗:', e && e.code ? e.code : e);
+                            showToast('取消失敗：' + (e && e.code ? e.code : '未知錯誤'));
                         }
                     },
                     null,
@@ -4360,7 +4365,7 @@
             const myUid = authState.user ? authState.user.uid : null;
 
             if (countLabel) {
-                const baseN = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean).length : 0;
+                const baseN = baseNamesOf(ev).length;
                 countLabel.textContent = baseN
                     ? `基本 ${baseN} 人 ・ 報名 ${list.length} 人`
                     : `${list.length} 人已報名`;
@@ -4369,7 +4374,7 @@
             const picker = '';
 
             /* 管理員預選的名單一律顯示，不因個人取消而從卡片消失 */
-            const baseListAll = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
+            const baseListAll = baseNamesOf(ev);
             const baseList = baseListAll;
             const baseSet = new Set(baseListAll.map(n => String(n).trim()));
             // 基本隊員若也按了報名，不要重複顯示、不要重複計數
@@ -4451,8 +4456,8 @@
                 badge = '✅ 已報名'; badgeClass = 'ok'; ind = '✓'; indClass = 'ok';
                 hint2 = '點一下取消報名';
             } else if (locked) {
-                badge = '🔒 已截止'; badgeClass = 'muted'; ind = '🔒'; indClass = 'muted';
-                hint2 = '已抽出對戰結果';
+                badge = '🎲 已抽籤'; badgeClass = 'muted'; ind = '🔒'; indClass = 'muted';
+                hint2 = '名單已定案，要異動請找管理員';
             } else {
                 badge = '🙋 未報名'; badgeClass = 'wait'; ind = '＋'; indClass = 'wait';
                 hint2 = '點一下報名';
@@ -4505,11 +4510,12 @@
                 showToast('你已經在這場名單裡了');
                 return;
             }
+            /* 截止抽籤後名單定案，不能自己報名，要加入請找管理員 */
+            if (isSignupLocked(key)) {
+                showToast('這場已經抽籤，名單已定案\n要加入請找管理員');
+                return;
+            }
             try {
-                /* 之前婉拒過的話，報名就撤銷婉拒 */
-                if (amIDeclined(key)) {
-                    await remove(ref(db, `signupDeclines/${key}/${u.uid}`));
-                }
                 await set(ref(db, `registrations/${key}/${u.uid}`), {
                     name: nickname,
                     email: u.email || '',
@@ -4521,8 +4527,6 @@
                    patchSignupCard 找不到清單卡片時會自動 fallback 成 renderSignup()，
                    所以單場、多場都能正確更新 */
                 patchSignupCard(key);
-                /* 若這場已經抽過籤（截止後才報名），把自己補進圖鑑 */
-                absorbLateJoinersIntoRound(key);
             } catch (e) {
                 console.error('報名失敗:', e);
                 showToast('報名失敗：' + (e && e.code ? e.code : '未知錯誤'));
@@ -4577,16 +4581,6 @@
                 </div>`;
             }).join('');
         }
-
-        /* 監聽婉拒紀錄（成員取消管理員預選） */
-        onValue(DB_REFS.declines, (snap) => {
-            regState.declines = snap.val() || {};
-            renderSignup();
-            const _s2 = document.getElementById('drawEventSelect');
-            if (_s2 && _s2.value) renderDrawRosterPreview(_s2.value);
-            const ea2 = document.getElementById('eventAdminModal');
-            if (ea2 && ea2.style.display !== 'none') renderEventAdminList();
-        });
 
         /* 監聽報名資料 */
         onValue(DB_REFS.registrations, (snap) => {
@@ -5646,7 +5640,7 @@
             document.getElementById('eventDate').value = parts[0] || '';
             document.getElementById('eventTime').value = parts[1] ? parts[1].slice(0, 5) : '14:00';
             if (meta) {
-                const base = Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean).length : 0;
+                const base = baseNamesOf(ev).length;
                 meta.innerHTML = [
                     ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : '',
                     ev.mealTime ? '⏰ ' + escapeHtml(ev.mealTime) : '',
@@ -5977,41 +5971,36 @@
             const dl = eventDeadlineMs(key);
             if (!dl) { hint.textContent = '此場次沒設截止日，需手動抽籤'; return; }
             hint.textContent = isSignupLocked(key)
-                ? `已於 ${fmtDeadline(dl)} 抽籤，可手動補抽` + '（之後報名的人會自動補進圖鑑）'
+                ? `已於 ${fmtDeadline(dl)} 抽籤，可手動重抽`
                 : `還可修改報名，${remainText(key)}後抽籤`;
         }
 
-        /* 我是否「婉拒」了管理員幫我墊的名單（自己按了取消） */
-        function amIDeclined(key) {
-            if (!authState.user) return false;
-            const node = (regState.declines || {})[key];
-            return !!(node && node[authState.user.uid]);
+        /* 讀出某場活動的基本名單。
+           新格式是以暱稱為 key 的物件（{ "圓圓": true }），
+           舊資料是陣列，這裡兩種都吃，之後不必再回頭改資料。 */
+        function baseNamesOf(ev) {
+            const b = (ev || {}).baseMembers;
+            if (!b) return [];
+            if (Array.isArray(b)) return b.filter(Boolean).map(n => String(n));
+            if (typeof b === 'object') {
+                return Object.keys(b).filter(k => b[k]).map(k => String(k));
+            }
+            return [];
         }
 
-        /* 該場次的出賽名單 = 基本隊員（扣掉婉拒者）+ 已報名者（去重、保序） */
+        /* 把名單轉成寫入用的物件格式 */
+        function baseMembersPayload(names) {
+            const o = {};
+            (names || []).forEach(n => { const v = String(n).trim(); if (v) o[v] = true; });
+            return o;
+        }
+
+        /* 該場次的出賽名單 = 基本名單 + 已報名者（去重、保序） */
         function playersForEvent(key) {
             const ev = (eventState.open || {})[key] || {};
-            const declinedNames = declinedNamesOf(key);
-            const base = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : [])
-                .filter(n => !declinedNames.has(String(n).trim()));
+            const base = baseNamesOf(ev);
             const regs = regListOf(key).map(r => (r.name || '').trim()).filter(Boolean);
             return Array.from(new Set([...base, ...regs]));
-        }
-
-        /* 被婉拒的基本隊員名字集合（用來從名單與計數中剔除） */
-        function declinedNamesOf(key) {
-            const node = (regState.declines || {})[key] || {};
-            const set = new Set();
-            Object.keys(node).forEach(uid => {
-                const nm = node[uid] && node[uid].name;
-                if (nm) set.add(String(nm).trim());
-            });
-            /* 我自己婉拒時，即使沒記名字也要把自己的暱稱算進去 */
-            if (amIDeclined(key)) {
-                const me = myNickname();
-                if (me) set.add(String(me).trim());
-            }
-            return set;
         }
 
         /* 建立單場的配對結果；人數不足回傳 null（呼叫端自行決定怎麼提示） */
@@ -6072,82 +6061,6 @@
             if (idx >= 0) rounds[idx] = newRound;
             else rounds.push(newRound);
             return rounds;
-        }
-
-        /* ── 截止後才報名的人也要進圖鑑 ──
-           截止只代表「抽籤時間點」，不是禁止報名。
-           抽完之後才報名的人，直接補進那一場已抽出的配對結果，
-           所以「只要有抽籤的，名單上的人都要在圖鑑裡」。
-           回傳 true = 有改動（呼叫端才需要寫回資料庫）。 */
-        function absorbLateJoinersIntoRound(key) {
-            const rounds = [...(state.historyRounds || [])];
-            const ev = (eventState.open || {})[key] || {};
-            const idx = findRoundIndexForEvent(rounds, key);
-            if (idx < 0) return false;               // 這場還沒抽籤，沒有東西可補
-
-            const round = rounds[idx];
-            const teamSize = Number(ev.teamSize) || state.selectedTeamSize || 2;
-            const teams = Array.isArray(round.teams)
-                ? round.teams.map(t => (Array.isArray(t) ? [...t] : []))
-                : [];
-            let byeArr = Array.isArray(round.bye)
-                ? [...round.bye]
-                : String(round.bye || '').split(',').map(s => s.trim()).filter(Boolean);
-
-            const inRound = new Set([...teams.flat(), ...byeArr].filter(Boolean));
-            const missing = playersForEvent(key).filter(n => n && !inRound.has(n));
-            if (missing.length === 0) return false;
-
-            /* 補人策略：先補「不滿一隊」的空位（爽打優先），
-               剩下的平均塞進各隊，尾數就併進最後一隊，
-               保證每個名字都會出現在圖鑑上，不會被悄悄丟掉。 */
-            const shortTeams = teams
-                .map((t, i) => ({ i, room: teamSize - t.length }))
-                .filter(x => x.room > 0)
-                .sort((a, b) => b.room - a.room);
-            let pool = [...missing];
-            shortTeams.forEach(({ i, room }) => {
-                while (room > 0 && pool.length > 0) { teams[i].push(pool.shift()); room--; }
-            });
-            if (pool.length > 0) {
-                if (teams.length === 0) teams.push([]);
-                while (pool.length > 0) {
-                    for (let i = 0; i < teams.length && pool.length > 0; i++) teams[i].push(pool.shift());
-                }
-            }
-
-            rounds[idx] = { ...round, teams, bye: byeArr.join(', ') };
-            saveHistoryWithLimit(rounds);
-            return true;
-        }
-
-        /* ── 取消報名時，把名字從已抽出的圖鑑拿掉（不留空位） ── */
-        function removePlayerFromRound(key, name) {
-            const nm = String(name || '').trim();
-            if (!nm) return false;
-            const rounds = [...(state.historyRounds || [])];
-            const ev = (eventState.open || {})[key] || {};
-            const idx = findRoundIndexForEvent(rounds, key);
-            if (idx < 0) return false;               // 還沒抽籤，不用動
-
-            const round = rounds[idx];
-            const teams = Array.isArray(round.teams)
-                ? round.teams.map(t => (Array.isArray(t) ? t.filter(p => p !== nm) : []))
-                : [];
-            const byeArr = (Array.isArray(round.bye)
-                ? round.bye
-                : String(round.bye || '').split(',').map(s => s.trim())
-            ).filter(p => p && p !== nm);
-
-            const before = JSON.stringify([round.teams, round.bye]);
-            /* 空隊就整隊移除，避免圖鑑出現「第 N 組：（空）」 */
-            const cleaned = teams.filter(t => t.length > 0);
-            const after = JSON.stringify([cleaned, byeArr.join(', ')]);
-            if (before === after) return false;
-
-            rounds[idx] = { ...round, teams: cleaned, bye: byeArr.join(', ') };
-            saveHistoryWithLimit(rounds);
-            return true;
         }
 
         window.generateTeams = async function() {
