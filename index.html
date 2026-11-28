@@ -357,29 +357,6 @@
         .sg-actions .signup-btn { width: 100%; text-align: center; justify-content: center; min-height: 46px; font-size: 0.92rem; }
         .sg-actions .signup-empty { text-align: center; padding: 12px; background: var(--danger-bg); border-radius: 10px; }
 
-        /* 我的報名狀態：一眼就知道自己報了沒 */
-        .sg-me {
-            font-size: 0.9rem; font-weight: 900; line-height: 1.5;
-            padding: 10px 14px; border-radius: 12px; margin-bottom: 12px;
-        }
-        .sg-me-in {
-            background: var(--ok-bg); border: 2px solid var(--ok-border); color: var(--ok-text);
-        }
-        .sg-me-out {
-            background: var(--surface-2); border: 2px solid var(--border-line); color: var(--text-mid);
-        }
-        /* 可點擊的狀態條（單場時切換報名） */
-        .sg-me-tap {
-            display: block; width: 100%; text-align: left; font-family: inherit;
-            cursor: pointer; -webkit-tap-highlight-color: transparent;
-            transition: border-color 0.18s ease, transform 0.12s ease;
-        }
-        .sg-me-tap:active { transform: scale(0.99); }
-        .sg-me-tap:focus-visible { outline: 3px solid var(--poke-blue); outline-offset: 2px; }
-        .sg-me-tap-hint {
-            float: right; font-size: 0.74rem; font-weight: 800; opacity: 0.7;
-        }
-        .sg-me-sub { font-size: 0.78rem; font-weight: 800; opacity: 0.8; }
         .sg-locked {
             text-align: center; padding: 12px; border-radius: 10px;
             background: var(--danger-bg); border: 1.5px solid var(--danger-border);
@@ -412,6 +389,24 @@
         .sg-ev-card.is-locked { cursor: default; opacity: 0.75; }
 
         .sg-ev-main { flex: 1 1 auto; min-width: 0; }
+
+        /* 狀態標籤（✓已報名 / ➕可報名 / 🔒已截止）
+           這個 class 先前完全沒有樣式，導致卡片內容散開，補上。 */
+        .sg-ev-badge {
+            flex: 0 0 auto;
+            display: inline-block;
+            font-size: 0.74rem; font-weight: 900; line-height: 1.4;
+            padding: 3px 10px; border-radius: 999px;
+            white-space: nowrap;
+        }
+        .sg-ev-badge.ok    { background: var(--ok-bg);   color: var(--ok-text);   border: 1px solid var(--ok-border); }
+        .sg-ev-badge.wait  { background: var(--poke-blue-light); color: var(--poke-blue); border: 1px solid var(--poke-blue-border); }
+        .sg-ev-badge.muted { background: var(--surface-3); color: var(--text-faint); border: 1px solid var(--border-line); }
+        /* 卡片內的參加名單標籤：小一號，塞得進卡片 */
+        .sg-ev-roster {
+            display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px;
+        }
+        .sg-ev-roster .signup-chip { font-size: 0.74rem; padding: 3px 9px; }
 
         /* 右側狀態指示（✓ / ＋ / 🔒），取代原本的按鈕 */
         .sg-ev-ind {
@@ -4271,19 +4266,6 @@
             const locked = isSignupLocked(key);
             const dlText = deadlineText(key);
 
-            /* ── 我的狀態：單場時這條就是切換報名的按鈕 ── */
-            const kJs = escapeJsStr(key);
-            let myStatus = '';
-            if (!authState.user) {
-                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="signInWithGoogle()">👋 你還沒登入　<span class="sg-me-tap-hint">點一下登入</span></button>`;
-            } else if (mine) {
-                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 你已報名<span class="sg-me-tap-hint">點一下取消</span></button>`;
-            } else if (inRoster) {
-                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 已報名<span class="sg-me-tap-hint">點一下取消</span></button>`;
-            } else {
-                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="toggleSignup('${kJs}')">🙋 你還沒報名<span class="sg-me-tap-hint">點一下報名</span></button>`;
-            }
-
             const nick = myNickname();
             const mapped = nicknameIsMapped();
             const meLine = (nick && !mapped)
@@ -4325,24 +4307,62 @@
 
             /* 記住捲動位置：重繪不該讓頁面跳走 */
             const __sy = window.scrollY;
+
+            /* ── 整張卡就是一個按鈕 ──
+               點卡片任何地方都切換報名，不再分成「狀態條 + 資訊區」兩塊。
+               這樣多場次時介面才不會一堆獨立元件擠在一起顯得凌亂。
+               分享／管理入口放在卡片外面（按鈕不能包按鈕）。 */
+            const kJs = escapeJsStr(key);
+            const st2 = {
+                joined: mine || inRoster,
+                locked
+            };
+            let badge, badgeClass, ind, indClass, hint2;
+            if (!authState.user) {
+                badge = '👋 未登入'; badgeClass = 'muted'; ind = '→'; indClass = 'muted';
+                hint2 = '點一下登入後報名';
+            } else if (st2.joined) {
+                badge = '✅ 已報名'; badgeClass = 'ok'; ind = '✓'; indClass = 'ok';
+                hint2 = '點一下取消報名';
+            } else if (locked) {
+                badge = '🔒 已截止'; badgeClass = 'muted'; ind = '🔒'; indClass = 'muted';
+                hint2 = '已抽出對戰結果';
+            } else {
+                badge = '🙋 未報名'; badgeClass = 'wait'; ind = '＋'; indClass = 'wait';
+                hint2 = '點一下報名';
+            }
+
+            const cardClick = !authState.user
+                ? 'signInWithGoogle()'
+                : `toggleSignup('${kJs}')`;
+
+            const infoHtml = infoBits.length
+                ? `<div class="sg-ev-sub">${infoBits.join('　')}</div>`
+                : '';
+
             content.innerHTML = `
                 ${picker}
-                <div class="sg-card">
-                    ${myStatus}
-                    <div class="sg-top">
-                        <div class="sg-date">📅 ${escapeHtml(fmtEventKey(key))}</div>
-                        ${meLine}
+                <button type="button" class="sg-ev-card${st2.joined ? ' is-joined' : ''}${locked ? ' is-locked' : ''}"
+                        data-evkey="${escapeHtml(key)}"
+                        onclick="${cardClick}"
+                        aria-label="${escapeHtml(fmtEventKey(key) + ' ' + badge)}">
+                    <div class="sg-ev-main">
+                        <div class="sg-ev-head">
+                            <span class="sg-ev-date">📅 ${escapeHtml(fmtEventKey(key))}</span>
+                            <span class="sg-ev-badge ${badgeClass}" data-role="badge">${badge}</span>
+                        </div>
+                        ${infoHtml}
+                        <div class="sg-ev-sub" style="margin-top:10px;">
+                            👥 參加名單　<b style="color:var(--poke-purple);">${totalPeople} 人</b>
+                        </div>
+                        <div class="sg-ev-roster">${chipsBlock}</div>
+                        ${meLine ? `<div style="margin-top:8px;">${meLine}</div>` : ''}
+                        <div class="sg-ev-hint" data-role="hint">${escapeHtml(hint2)}</div>
                     </div>
-                    ${infoBits.length ? `<div class="sg-info">${infoBits.join('')}</div>` : ''}
-                    <div class="sg-divider"></div>
-                    <div class="sg-roster-title">
-                        <span>👥 參加名單</span>
-                        <span class="sg-roster-count">${totalPeople} 人</span>
-                    </div>
-                    <div class="sg-roster">${chipsBlock}</div>
-                    ${shareBlock}
-                    ${mgmtBlock}
-                </div>`;
+                    <span class="sg-ev-ind ${indClass}" data-role="ind">${ind}</span>
+                </button>
+                ${shareBlock}
+                ${mgmtBlock}`;
             renderSignupStylesOnce();
             if (Math.abs(window.scrollY - __sy) > 1) window.scrollTo(0, __sy);
         }
