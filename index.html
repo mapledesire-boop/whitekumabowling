@@ -18,27 +18,67 @@
     <style>
         /* ==================== 設計變數與基礎設定 ==================== */
         :root {
+            /* ---- 基礎配色（由主題覆寫）---- */
             --bg-color: #F8FAFC;
             --card-bg: #FFFFFF;
+            --on-accent: #FFFFFF;
+            --surface-2: #F8FAFC;
+            --surface-3: #F1F5F9;
+            --text-main: #0F172A;
+            --text-strong: #1E293B;
+            --text-mid: #475569;
+            --text-sub: #64748B;
+            --text-faint: #94A3B8;
+            --border-line: #E2E8F0;
+            --border-soft: #E5E7EB;
+            --radius: 16px;
+            --radius-lg: 24px;
+            --radius-sm: 16px;
+
+            /* ---- 品牌強調色 ---- */
             --poke-red: #FF4757;
             --poke-red-hover: #EE3545;
+            --poke-red-strong: #E03343;
             --poke-yellow: #FFCB05;
             --poke-yellow-hover: #EAB208;
             --poke-blue: #2A75BB;
             --poke-blue-light: #EEF6FF;
+            --poke-blue-border: #BFDBFE;
+            --poke-blue-strong: #1D588F;
             --poke-purple: #8B5CF6;
             --poke-purple-light: #F5F3FF;
             --poke-green: #10B981;
             --poke-green-light: #ECFDF5;
             --line-green: #06C755;
-            --text-main: #0F172A;
-            --text-sub: #64748B;
-            --border-line: #E2E8F0;
-            --radius-lg: 24px;
-            --radius-sm: 16px;
+
+            /* ---- 語意色 ---- */
+            --ok: #10B981;
+            --ok-bg: #ECFDF5;
+            --ok-border: #A7F3D0;
+            --ok-text: #047857;
+            --warn-bg: #FFFBEB;
+            --warn-border: #FDE68A;
+            --warn-text: #B45309;
+            --danger: #DC2626;
+            --danger-bg: #FEF2F2;
+            --danger-border: #FCA5A5;
+            --danger-text: #B91C1C;
+            --orange: #F97316;
+            --orange-bg: #FFF7ED;
+            --orange-border: #FED7AA;
+            --orange-text: #C2410C;
+            --pink: #F472B6;
+            --pink-bg: #FDF2F8;
+            --pink-text: #BE185D;
+
+            /* ---- 陰影 / 動態 ---- */
             --shadow-subtle: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
             --shadow-poke: 0 10px 28px -4px rgba(42, 117, 187, 0.12);
+            --shadow-accent: 0 6px 18px rgba(255, 71, 87, 0.15);
             --transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            --font-ui: 'M PLUS Rounded 1c', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --page-bg-image: none;
+            --page-bg-size: auto;
         }
 
         * { 
@@ -67,39 +107,39 @@
         }
         .auth-chip {
             display: inline-flex; align-items: center; gap: 6px;
-            background: #FFFFFF; border: 2px solid #E5E7EB; border-radius: 999px;
-            padding: 5px 12px; font-size: 0.82rem; color: #374151;
+            background: var(--card-bg); border: 2px solid var(--border-soft); border-radius: 999px;
+            padding: 5px 12px; font-size: 0.82rem; color: var(--text-mid);
             box-shadow: 0 2px 6px rgba(0,0,0,0.05); max-width: 100%;
         }
         .auth-chip .auth-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
         .auth-chip .auth-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
         .auth-badge {
             font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-            background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; white-space: nowrap;
+            background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); white-space: nowrap;
         }
-        .auth-badge.member { background: #E0F2FE; color: #075985; border-color: #BAE6FD; }
+        .auth-badge.member { background: var(--poke-blue-light); color: var(--poke-blue-strong); border-color: var(--poke-blue-light); }
         .auth-btn {
             border: none; border-radius: 999px; padding: 7px 16px; font-size: 0.82rem;
             font-weight: 700; cursor: pointer; transition: var(--transition);
             display: inline-flex; align-items: center; gap: 6px;
         }
         .auth-btn:active { transform: scale(0.97); }
-        .auth-btn-google { background: #FFFFFF; color: #374151; border: 2px solid #D1D5DB; }
-        .auth-btn-google:hover { border-color: #9CA3AF; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
-        .auth-btn-out { background: #F3F4F6; color: #6B7280; border: 1px solid #E5E7EB; }
-        .auth-btn-out:hover { background: #E5E7EB; color: #374151; }
-        .auth-loading { font-size: 0.8rem; color: #9CA3AF; }
+        .auth-btn-google { background: var(--card-bg); color: var(--text-mid); border: 2px solid var(--border-soft); }
+        .auth-btn-google:hover { border-color: var(--text-faint); box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+        .auth-btn-out { background: var(--surface-3); color: var(--text-sub); border: 1px solid var(--border-soft); }
+        .auth-btn-out:hover { background: var(--border-soft); color: var(--text-mid); }
+        .auth-loading { font-size: 0.8rem; color: var(--text-faint); }
 
         /* ===== 餐廳評價者身分 ===== */
         .review-author-display {
-            border: 1.5px solid #E5E7EB; border-radius: 10px; background: #F8FAFC;
-            padding: 10px 12px; font-size: 0.86rem; font-weight: 700; color: #334155;
+            border: 1.5px solid var(--border-soft); border-radius: 10px; background: var(--surface-2);
+            padding: 10px 12px; font-size: 0.86rem; font-weight: 700; color: var(--text-mid);
             margin-bottom: 10px;
         }
 
         /* ===== 抽籤區收進管理彈窗 ===== */
         .box.draw-in-modal {
-            border: 1.5px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;
+            border: 1.5px solid var(--border-line); border-radius: 12px; background: var(--card-bg);
             padding: 12px; margin: 0 0 12px 0; box-shadow: none;
         }
         .box.draw-in-modal .input-group { margin-bottom: 10px; }
@@ -109,76 +149,76 @@
         /* ===== 抽籤出賽名單預覽 ===== */
         .draw-roster { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
         .draw-roster .roster-chip {
-            border: 1.5px solid #E5E7EB; border-radius: 999px; background: #fff;
-            padding: 5px 11px; font-size: 0.78rem; font-weight: 700; color: #334155;
+            border: 1.5px solid var(--border-soft); border-radius: 999px; background: var(--card-bg);
+            padding: 5px 11px; font-size: 0.78rem; font-weight: 700; color: var(--text-mid);
         }
-        .draw-roster .roster-chip.base { background: #F1F5F9; color: #64748B; }
-        .draw-roster .roster-chip.reg { border-color: #FCA5A5; background: #FEF2F2; color: #B91C1C; }
+        .draw-roster .roster-chip.base { background: var(--surface-3); color: var(--text-sub); }
+        .draw-roster .roster-chip.reg { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-text); }
 
         /* ===== 抽籤模式切換 ===== */
         .mode-btn {
-            border: 1.5px solid #E5E7EB; border-radius: 999px; background: #fff;
-            padding: 6px 12px; font-size: 0.78rem; font-weight: 800; color: #64748B; cursor: pointer;
+            border: 1.5px solid var(--border-soft); border-radius: 999px; background: var(--card-bg);
+            padding: 6px 12px; font-size: 0.78rem; font-weight: 800; color: var(--text-sub); cursor: pointer;
             font-family: inherit;
         }
-        .mode-btn.on { border-color: #0F172A; background: #0F172A; color: #fff; }
-        .mode-btn.on.auto { border-color: #047857; background: #047857; }
+        .mode-btn.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-accent); }
+        .mode-btn.on.auto { border-color: var(--ok-text); background: var(--ok-text); }
 
         /* ===== 建立活動表單 ===== */
-        .evt-form { border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px; background: #F8FAFC; }
+        .evt-form { border: 1.5px solid var(--border-line); border-radius: 12px; padding: 12px; background: var(--surface-2); }
         .evt-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; }
         .evt-chip {
-            border: 1.5px solid #E5E7EB; border-radius: 999px; background: #fff;
-            padding: 6px 11px; font-size: 0.78rem; font-weight: 700; color: #475569; cursor: pointer;
+            border: 1.5px solid var(--border-soft); border-radius: 999px; background: var(--card-bg);
+            padding: 6px 11px; font-size: 0.78rem; font-weight: 700; color: var(--text-mid); cursor: pointer;
         }
-        .evt-chip.on { border-color: #0F172A; background: #0F172A; color: #fff; }
-        .signup-chip.base { border-color: #CBD5E1; background: #F1F5F9; color: #64748B; }
+        .evt-chip.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-accent); }
+        .signup-chip.base { border-color: var(--border-soft); background: var(--surface-3); color: var(--text-sub); }
 
         /* ===== 權限勾選列 ===== */
         .perm-row {
-            border: 1.5px solid #E2E8F0; border-radius: 12px; background: #fff;
+            border: 1.5px solid var(--border-line); border-radius: 12px; background: var(--card-bg);
             padding: 10px 12px; margin-bottom: 8px;
         }
-        .perm-who { font-size: 0.84rem; font-weight: 800; color: #1E293B; word-break: break-word; }
-        .perm-mail { font-size: 0.72rem; color: #9CA3AF; margin-top: 2px; word-break: break-all; }
+        .perm-who { font-size: 0.84rem; font-weight: 800; color: var(--text-strong); word-break: break-word; }
+        .perm-mail { font-size: 0.72rem; color: var(--text-faint); margin-top: 2px; word-break: break-all; }
         .perm-checks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
         .perm-check {
             display: inline-flex; align-items: center; gap: 5px;
-            border: 1.5px solid #E5E7EB; border-radius: 999px;
-            padding: 6px 11px; font-size: 0.76rem; font-weight: 700; color: #475569;
-            background: #F8FAFC; cursor: pointer; user-select: none;
+            border: 1.5px solid var(--border-soft); border-radius: 999px;
+            padding: 6px 11px; font-size: 0.76rem; font-weight: 700; color: var(--text-mid);
+            background: var(--surface-2); cursor: pointer; user-select: none;
         }
-        .perm-check input { margin: 0; accent-color: #0F172A; }
-        .perm-check.on { border-color: #0F172A; background: #0F172A; color: #fff; }
-        .perm-check.on input { accent-color: #fff; }
+        .perm-check input { margin: 0; accent-color: var(--text-main); }
+        .perm-check.on { border-color: var(--text-main); background: var(--text-main); color: var(--on-accent); }
+        .perm-check.on input { accent-color: var(--poke-red); }
 
         /* ===== 後台管理清單 ===== */
         .hub-item {
-            border: 1.5px solid #E2E8F0; border-radius: 14px; padding: 12px 14px;
+            border: 1.5px solid var(--border-line); border-radius: 14px; padding: 12px 14px;
             margin-bottom: 10px;
         }
         .hub-title { font-size: 0.94rem; font-weight: 900; margin-bottom: 4px; }
-        .hub-sub { font-size: 0.78rem; color: #64748B; line-height: 1.5; margin-bottom: 10px; }
+        .hub-sub { font-size: 0.78rem; color: var(--text-sub); line-height: 1.5; margin-bottom: 10px; }
         .hub-btn {
-            width: 100%; border: none; border-radius: 999px; color: #fff;
+            width: 100%; border: none; border-radius: 999px; color: var(--on-accent);
             font-weight: 800; font-size: 0.86rem; padding: 10px 16px; cursor: pointer;
         }
         .hub-btn:active { transform: scale(0.98); }
 
         /* ===== 暱稱對應列 ===== */
         .nickname-map-row {
-            border: 1.5px solid #E2E8F0; border-radius: 12px; background: #fff;
+            border: 1.5px solid var(--border-line); border-radius: 12px; background: var(--card-bg);
             padding: 10px 12px; margin-bottom: 8px;
         }
-        .nickname-map-gname { font-size: 0.84rem; font-weight: 800; color: #1E293B; word-break: break-word; }
-        .nickname-map-uid { font-size: 0.68rem; color: #9CA3AF; margin-top: 2px; }
+        .nickname-map-gname { font-size: 0.84rem; font-weight: 800; color: var(--text-strong); word-break: break-word; }
+        .nickname-map-uid { font-size: 0.68rem; color: var(--text-faint); margin-top: 2px; }
         .nickname-map-input-wrap { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
         .nickname-map-input {
-            flex: 1 1 auto; min-width: 0; border: 1.5px solid #E5E7EB; border-radius: 10px;
-            padding: 8px 10px; font-weight: 700; color: #BE185D; background: #FDF2F8;
+            flex: 1 1 auto; min-width: 0; border: 1.5px solid var(--border-soft); border-radius: 10px;
+            padding: 8px 10px; font-weight: 700; color: var(--pink-text); background: var(--pink-bg);
         }
-        .nickname-map-input::placeholder { color: #D1D5DB; font-weight: 600; }
-        .nickname-map-input:focus { outline: none; border-color: #F472B6; background: #fff; }
+        .nickname-map-input::placeholder { color: var(--border-soft); font-weight: 600; }
+        .nickname-map-input:focus { outline: none; border-color: var(--pink); background: var(--card-bg); }
 
         /* ===== 權限可見性（data-perm 由 JS 控制） ===== */
         .perm-hidden { display: none !important; }
@@ -186,35 +226,35 @@
 
         /* ===== 報名區 ===== */
         .signup-card {
-            background: #FFFFFF; border: 2px solid #E5E7EB; border-radius: var(--radius);
+            background: var(--card-bg); border: 2px solid var(--border-soft); border-radius: var(--radius);
             padding: 14px; margin-bottom: 14px;
         }
         .signup-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .signup-date { font-weight: 900; color: var(--poke-blue); font-size: 0.95rem; }
-        .signup-meta { font-size: 0.82rem; color: #6B7280; margin-top: 4px; }
+        .signup-meta { font-size: 0.82rem; color: var(--text-sub); margin-top: 4px; }
         .signup-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
         .signup-btn {
             border: none; border-radius: 999px; padding: 9px 18px; font-weight: 800;
             font-size: 0.86rem; cursor: pointer; transition: var(--transition);
         }
         .signup-btn:active { transform: scale(0.97); }
-        .signup-btn-join { background: var(--poke-red); color: #fff; }
+        .signup-btn-join { background: var(--poke-red); color: var(--on-accent); }
         .signup-btn-join:hover { filter: brightness(1.06); }
-        .signup-btn-cancel { background: #F3F4F6; color: #6B7280; border: 1px solid #E5E7EB; }
-        .signup-btn-admin { background: #EEF6FF; color: var(--poke-blue); border: 1px solid #BFDBFE; }
+        .signup-btn-cancel { background: var(--surface-3); color: var(--text-sub); border: 1px solid var(--border-soft); }
+        .signup-btn-admin { background: var(--poke-blue-light); color: var(--poke-blue); border: 1px solid var(--poke-blue-border); }
         .signup-list { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
         .signup-chip {
-            background: #F9FAFB; border: 1.5px solid #E5E7EB; border-radius: 999px;
-            padding: 4px 11px; font-size: 0.8rem; font-weight: 700; color: #374151;
+            background: var(--surface-2); border: 1.5px solid var(--border-soft); border-radius: 999px;
+            padding: 4px 11px; font-size: 0.8rem; font-weight: 700; color: var(--text-mid);
             display: inline-flex; align-items: center; gap: 5px;
         }
-        .signup-chip.me { background: #FEF3C7; border-color: #FDE68A; color: #92400E; }
-        .signup-empty { font-size: 0.82rem; color: #9CA3AF; margin-top: 10px; }
+        .signup-chip.me { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+        .signup-empty { font-size: 0.82rem; color: var(--text-faint); margin-top: 10px; }
         .signup-count { font-size: 0.78rem; font-weight: 800; color: var(--poke-purple); }
 
         /* ===== 報名區新版排版 ===== */
         .sg-card {
-            background: #fff; border: 2px solid #E5E7EB; border-radius: 16px;
+            background: var(--card-bg); border: 2px solid var(--border-soft); border-radius: 16px;
             padding: 16px; margin-bottom: 12px;
         }
         .sg-top {
@@ -226,43 +266,43 @@
             display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
         }
         .sg-info-item {
-            font-size: 0.78rem; font-weight: 700; color: #475569;
-            background: #F8FAFC; border: 1px solid #E2E8F0;
+            font-size: 0.78rem; font-weight: 700; color: var(--text-mid);
+            background: var(--surface-2); border: 1px solid var(--border-line);
             border-radius: 8px; padding: 4px 10px;
         }
         .sg-deadline {
             display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
             margin-top: 12px; padding: 10px 12px; border-radius: 10px;
-            background: #FFF7ED; border: 1.5px solid #FED7AA;
+            background: var(--orange-bg); border: 1.5px solid var(--orange-border);
         }
-        .sg-deadline.locked { background: #FEF2F2; border-color: #FCA5A5; }
-        .sg-dl-label { font-size: 0.8rem; font-weight: 900; color: #C2410C; }
-        .sg-deadline.locked .sg-dl-label { color: #B91C1C; }
-        .sg-dl-time { font-size: 0.84rem; font-weight: 800; color: #374151; }
+        .sg-deadline.locked { background: var(--danger-bg); border-color: var(--danger-border); }
+        .sg-dl-label { font-size: 0.8rem; font-weight: 900; color: var(--orange-text); }
+        .sg-deadline.locked .sg-dl-label { color: var(--danger-text); }
+        .sg-dl-time { font-size: 0.84rem; font-weight: 800; color: var(--text-mid); }
         .sg-dl-remain {
-            font-size: 0.76rem; font-weight: 800; color: #fff;
-            background: #C2410C; border-radius: 999px; padding: 2px 10px;
+            font-size: 0.76rem; font-weight: 800; color: var(--on-accent);
+            background: var(--orange-text); border-radius: 999px; padding: 2px 10px;
         }
-        .sg-divider { height: 1px; background: #F1F5F9; margin: 14px 0 12px; }
+        .sg-divider { height: 1px; background: var(--surface-3); margin: 14px 0 12px; }
         .sg-roster-title {
             display: flex; justify-content: space-between; align-items: center;
-            font-size: 0.86rem; font-weight: 900; color: #334155; margin-bottom: 10px;
+            font-size: 0.86rem; font-weight: 900; color: var(--text-mid); margin-bottom: 10px;
         }
         .sg-roster-count {
             font-size: 0.76rem; font-weight: 800; color: var(--poke-purple);
-            background: #F5F3FF; border-radius: 999px; padding: 2px 10px;
+            background: var(--poke-purple-light); border-radius: 999px; padding: 2px 10px;
         }
         .sg-roster { display: flex; flex-wrap: wrap; gap: 6px; }
         .sg-roster .signup-chip { font-size: 0.8rem; }
         .sg-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
         .sg-actions .signup-btn { width: 100%; text-align: center; justify-content: center; min-height: 46px; font-size: 0.92rem; }
-        .sg-actions .signup-empty { text-align: center; padding: 12px; background: #FEF2F2; border-radius: 10px; }
+        .sg-actions .signup-empty { text-align: center; padding: 12px; background: var(--danger-bg); border-radius: 10px; }
 
         /* ===== 報名區底部的管理入口（依權限顯示） ===== */
         .sg-mgmt {
             display: flex; flex-direction: column; gap: 8px;
             margin-top: 14px; padding-top: 14px;
-            border-top: 2px dashed #E2E8F0;
+            border-top: 2px dashed var(--border-line);
         }
         .sg-mgmt-btn {
             display: flex; justify-content: space-between; align-items: center;
@@ -273,55 +313,55 @@
         }
         .sg-mgmt-btn:active { transform: scale(0.98); }
         .sg-mgmt-btn.activity {
-            background: #E0F2FE; color: #0369A1; border: 2px solid #7DD3FC;
+            background: var(--poke-blue-light); color: var(--poke-blue); border: 2px solid var(--poke-blue-border);
         }
         .sg-mgmt-btn.draw {
-            background: #FFF7ED; color: #C2410C; border: 2px solid #FED7AA;
+            background: var(--orange-bg); color: var(--orange-text); border: 2px solid var(--orange-border);
         }
         .sg-mgmt-arrow { font-size: 0.78rem; font-weight: 800; opacity: 0.85; white-space: nowrap; }
 
         /* 報名管理 */
         .reg-event-block {
-            border: 1.5px solid #E2E8F0; border-radius: var(--radius-sm);
-            padding: 12px; margin-bottom: 10px; background: #F8FAFC;
+            border: 1.5px solid var(--border-line); border-radius: var(--radius-sm);
+            padding: 12px; margin-bottom: 10px; background: var(--surface-2);
         }
         .reg-event-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .reg-event-date { font-weight: 900; font-size: 0.9rem; color: #1E293B; }
+        .reg-event-date { font-weight: 900; font-size: 0.9rem; color: var(--text-strong); }
         .reg-row {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            background: #fff; border: 1px solid #E5E7EB; border-radius: 8px;
+            background: var(--card-bg); border: 1px solid var(--border-soft); border-radius: 8px;
             padding: 7px 10px; margin-top: 6px; font-size: 0.84rem;
         }
-        .reg-row-name { font-weight: 700; color: #1E293B; }
-        .reg-row-mail { font-size: 0.75rem; color: #9CA3AF; }
+        .reg-row-name { font-weight: 700; color: var(--text-strong); }
+        .reg-row-mail { font-size: 0.75rem; color: var(--text-faint); }
         .reg-del {
-            border: none; background: #FEE2E2; color: #B91C1C; border-radius: 6px;
+            border: none; background: var(--danger-bg); color: var(--danger-text); border-radius: 6px;
             padding: 3px 9px; font-size: 0.75rem; font-weight: 800; cursor: pointer;
         }
-        .reg-del:hover { background: #FECACA; }
+        .reg-del:hover { background: var(--danger-border); }
         .header-title-box {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            background: #FFFFFF; padding: 10px 22px; border-radius: 40px;
+            background: var(--card-bg); padding: 10px 22px; border-radius: 40px;
             border: 2px solid var(--poke-red); box-shadow: 0 6px 18px rgba(255, 71, 87, 0.15);
             transition: var(--transition);
         }
         .header-title-box:active { transform: scale(0.98); }
         .header-img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
-        .header-title { font-size: 1.3rem; font-weight: 900; color: #1E293B; margin: 0; letter-spacing: 0.5px; }
+        .header-title { font-size: 1.3rem; font-weight: 900; color: var(--text-strong); margin: 0; letter-spacing: 0.5px; }
         .subtitle { 
             font-size: 0.82rem; color: var(--poke-red); margin-top: 6px; font-weight: 800;
             display: flex; align-items: center; justify-content: center; gap: 4px; opacity: 0.95;
         }
 
         .top-summary-bar {
-            background: linear-gradient(135deg, #2A75BB 0%, #7C3AED 100%);
-            color: #FFFFFF; border-radius: var(--radius-sm); padding: 12px 14px;
+            background: linear-gradient(135deg, var(--poke-blue) 0%, var(--poke-purple) 100%);
+            color: var(--on-accent); border-radius: var(--radius-sm); padding: 12px 14px;
             margin-bottom: 12px; font-weight: 800; font-size: 0.88rem;
             box-shadow: 0 8px 20px rgba(42, 117, 187, 0.2);
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
             border: 1px solid rgba(255, 255, 255, 0.18);
         }
-        .top-summary-total { color: #FFCB05; font-size: 1.05rem; font-weight: 900; letter-spacing: 0.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+        .top-summary-total { color: var(--poke-yellow); font-size: 1.05rem; font-weight: 900; letter-spacing: 0.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.15); }
         .top-summary-pools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: 100%; }
         .top-summary-item {
             background: rgba(255, 255, 255, 0.22); padding: 4px 10px; border-radius: 12px;
@@ -337,20 +377,20 @@
             transition: var(--transition);
         }
         .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
-        .section-header h3 { margin: 0; font-size: 1rem; color: #1E293B; font-weight: 900; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .section-header h3 { margin: 0; font-size: 1rem; color: var(--text-strong); font-weight: 900; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
         .action-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
         .btn-usage-badge {
-            background: #FFFBEB; border: 1.5px solid #FDE68A; color: #B45309; font-weight: 800;
+            background: var(--warn-bg); border: 1.5px solid var(--warn-border); color: var(--warn-text); font-weight: 800;
             border-radius: 20px; padding: 6px 12px; font-size: 0.82rem; cursor: pointer;
             display: inline-flex; align-items: center; gap: 4px; transition: var(--transition);
             white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.03); min-height: 36px;
         }
-        .btn-usage-badge:active { transform: scale(0.95); background: #FDE68A; }
-        .btn-usage-badge.has-value { background: #ECFDF5; border-color: #A7F3D0; color: #047857; font-weight: 900; }
+        .btn-usage-badge:active { transform: scale(0.95); background: var(--warn-border); }
+        .btn-usage-badge.has-value { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); font-weight: 900; }
 
         .btn-preset-trigger {
-            margin-top: 2px; margin-bottom: 12px; width: 100%; padding: 12px 16px; background: #FFFFFF;
+            margin-top: 2px; margin-bottom: 12px; width: 100%; padding: 12px 16px; background: var(--card-bg);
             border: 2px solid var(--poke-blue); color: var(--poke-blue); border-radius: var(--radius-lg);
             font-weight: 900; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-poke);
             transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
@@ -358,7 +398,7 @@
         .btn-preset-trigger:active { transform: scale(0.98); background: var(--poke-blue-light); }
 
         .btn-pool-trigger {
-            width: 100%; padding: 12px 16px; background: #FFFFFF; border: 2px solid var(--poke-purple);
+            width: 100%; padding: 12px 16px; background: var(--card-bg); border: 2px solid var(--poke-purple);
             color: var(--poke-purple); border-radius: var(--radius-lg); font-weight: 900; font-size: 0.92rem;
             cursor: pointer; box-shadow: var(--shadow-poke); transition: var(--transition);
             display: flex; align-items: center; justify-content: space-between; min-height: 48px;
@@ -366,57 +406,57 @@
         .btn-pool-trigger:active { transform: scale(0.98); background: var(--poke-purple-light); }
 
         /* ==================== 表單輸入與選單按鈕 ==================== */
-        label { font-size: 0.9rem; color: #334155; font-weight: 800; display: block; margin-bottom: 6px; }
+        label { font-size: 0.9rem; color: var(--text-mid); font-weight: 800; display: block; margin-bottom: 6px; }
         .label-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .label-header label { margin-bottom: 0; }
         .input-group { margin-bottom: 14px; position: relative; }
         
         input[type="datetime-local"], input[type="date"], input[type="time"], input[type="text"], input[type="number"], input[type="password"], textarea, select { 
-            width: 100%; padding: 10px 12px; border: 2px solid #E2E8F0; border-radius: var(--radius-sm); 
-            font-size: 16px; font-family: inherit; background-color: #F8FAFC; color: var(--text-main); 
+            width: 100%; padding: 10px 12px; border: 2px solid var(--border-line); border-radius: var(--radius-sm); 
+            font-size: 16px; font-family: inherit; background-color: var(--surface-2); color: var(--text-main); 
             font-weight: 700; transition: var(--transition); -webkit-appearance: none; min-height: 48px;
         }
         input:focus, textarea:focus, select:focus { 
-            outline: none; border-color: var(--poke-blue); background-color: #FFFFFF; box-shadow: 0 0 0 4px rgba(42, 117, 187, 0.12);
+            outline: none; border-color: var(--poke-blue); background-color: var(--card-bg); box-shadow: 0 0 0 4px rgba(42, 117, 187, 0.12);
         }
         textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
         .input-with-btn { display: flex; gap: 8px; align-items: center; }
         .input-with-btn input { flex: 1; }
         
         .btn-paste {
-            padding: 0 16px; border: 2px solid #BFDBFE; background-color: var(--poke-blue-light); color: var(--poke-blue);
+            padding: 0 16px; border: 2px solid var(--poke-blue-border); background-color: var(--poke-blue-light); color: var(--poke-blue);
             border-radius: var(--radius-sm); font-weight: 800; font-size: 0.88rem; cursor: pointer;
             transition: var(--transition); white-space: nowrap; display: flex; align-items: center; min-height: 48px; flex-shrink: 0;
         }
-        .btn-paste:active { transform: scale(0.95); background-color: #DBEAFE; }
+        .btn-paste:active { transform: scale(0.95); background-color: var(--poke-blue-light); }
         
         .btn-team-size, .btn-select-trigger {
-            width: 100%; padding: 10px 14px; border: 2px solid #E2E8F0; background-color: #F8FAFC;
-            border-radius: var(--radius-sm); color: #1E293B; font-weight: 800; font-size: 0.92rem;
+            width: 100%; padding: 10px 14px; border: 2px solid var(--border-line); background-color: var(--surface-2);
+            border-radius: var(--radius-sm); color: var(--text-strong); font-weight: 800; font-size: 0.92rem;
             display: flex; justify-content: space-between; align-items: center; cursor: pointer;
             transition: var(--transition); min-height: 48px; text-align: left; flex: 1; overflow: hidden;
         }
-        .btn-team-size:active, .btn-select-trigger:active { background-color: #E2E8F0; }
+        .btn-team-size:active, .btn-select-trigger:active { background-color: var(--border-line); }
         .btn-select-trigger span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         
         .btn-sm-manage {
-            background: #F1F5F9; border: 1.5px solid #CBD5E1; color: #475569;
+            background: var(--surface-3); border: 1.5px solid var(--border-soft); color: var(--text-mid);
             padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 800;
             cursor: pointer; transition: var(--transition); display: inline-flex; align-items: center; gap: 4px;
         }
-        .btn-sm-manage:active { background: #E2E8F0; transform: scale(0.95); }
+        .btn-sm-manage:active { background: var(--border-line); transform: scale(0.95); }
 
         /* ==================== 訓練家標籤與操作按鈕 ==================== */
         .tag-container { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px 0; }
         .name-tag { 
-            padding: 6px 14px; border: 2px solid #E2E8F0; background-color: #F8FAFC; color: #475569; 
+            padding: 6px 14px; border: 2px solid var(--border-line); background-color: var(--surface-2); color: var(--text-mid); 
             border-radius: 20px; cursor: pointer; font-size: 0.85rem; font-weight: 800;
             transition: var(--transition); user-select: none; display: inline-flex; align-items: center; 
             justify-content: center; min-height: 40px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
         }
         .name-tag:active { transform: scale(0.92); }
         .name-tag.active { 
-            background-color: var(--poke-yellow); color: #1E293B; border-color: #334155; 
+            background-color: var(--poke-yellow); color: var(--text-strong); border-color: var(--text-mid); 
             box-shadow: 0 4px 8px rgba(255, 203, 5, 0.3); transform: translateY(-1px);
         }
         
@@ -426,12 +466,12 @@
             font-size: 0.95rem; font-weight: 900; min-height: 48px; font-family: inherit;
             display: inline-flex; align-items: center; justify-content: center; transition: var(--transition);
         }
-        .btn-primary { background-color: var(--poke-red); color: white; box-shadow: 0 6px 16px rgba(255, 71, 87, 0.32); border: 2px solid #E03343; flex: 1.4; }
+        .btn-primary { background-color: var(--poke-red); color: white; box-shadow: 0 6px 16px rgba(255, 71, 87, 0.32); border: 2px solid var(--poke-red-strong); flex: 1.4; }
         .btn-primary:active { transform: scale(0.96); background-color: var(--poke-red-hover); }
-        .btn-preset-save { background-color: #FFFBEB; color: #B45309; border: 2px solid #FDE68A; }
-        .btn-preset-save:active { transform: scale(0.96); background-color: #FDE68A; }
-        .btn-secondary { background-color: #F1F5F9; color: #475569; border: 2px solid #CBD5E1; }
-        .btn-secondary:active { transform: scale(0.96); background-color: #E2E8F0; }
+        .btn-preset-save { background-color: var(--warn-bg); color: var(--warn-text); border: 2px solid var(--warn-border); }
+        .btn-preset-save:active { transform: scale(0.96); background-color: var(--warn-border); }
+        .btn-secondary { background-color: var(--surface-3); color: var(--text-mid); border: 2px solid var(--border-soft); }
+        .btn-secondary:active { transform: scale(0.96); background-color: var(--border-line); }
         
         .btn-danger, .btn-copy, .btn-line, .btn-edit, .btn-filter, .btn-purple, .btn-green {
             white-space: nowrap; flex-shrink: 0; font-size: 0.82rem; font-weight: 800; 
@@ -439,14 +479,14 @@
             align-items: center; justify-content: center; gap: 4px; line-height: 1.2;
             min-height: 40px; box-sizing: border-box; transition: var(--transition);
         }
-        .btn-danger { background-color: #FEF2F2; color: #DC2626; border: 1.5px solid #FCA5A5; }
-        .btn-danger:disabled { background-color: #E2E8F0; color: #94A3B8; border-color: #CBD5E1; cursor: not-allowed; opacity: 0.8; }
-        .btn-copy { background-color: var(--poke-blue-light); color: var(--poke-blue); border: 1.5px solid #BFDBFE; }
-        .btn-line { background-color: #ECFDF5; color: var(--line-green); border: 1.5px solid #6EE7B7; }
-        .btn-edit { background-color: #FFFBEB; color: #B45309; border: 1.5px solid #FDE68A; }
-        .btn-filter { background-color: var(--poke-blue); color: #FFFFFF; border: 1.5px solid #1D588F; }
-        .btn-purple { background-color: var(--poke-purple-light); color: var(--poke-purple); border: 1.5px solid #DDD6FE; }
-        .btn-green { background-color: var(--poke-green-light); color: var(--poke-green); border: 1.5px solid #A7F3D0; }
+        .btn-danger { background-color: var(--danger-bg); color: var(--danger); border: 1.5px solid var(--danger-border); }
+        .btn-danger:disabled { background-color: var(--border-line); color: var(--text-faint); border-color: var(--border-soft); cursor: not-allowed; opacity: 0.8; }
+        .btn-copy { background-color: var(--poke-blue-light); color: var(--poke-blue); border: 1.5px solid var(--poke-blue-border); }
+        .btn-line { background-color: var(--ok-bg); color: var(--line-green); border: 1.5px solid var(--ok-border); }
+        .btn-edit { background-color: var(--warn-bg); color: var(--warn-text); border: 1.5px solid var(--warn-border); }
+        .btn-filter { background-color: var(--poke-blue); color: var(--on-accent); border: 1.5px solid var(--poke-blue-strong); }
+        .btn-purple { background-color: var(--poke-purple-light); color: var(--poke-purple); border: 1.5px solid var(--poke-purple-light); }
+        .btn-green { background-color: var(--poke-green-light); color: var(--poke-green); border: 1.5px solid var(--ok-border); }
         .btn-filter:active, .btn-purple:active, .btn-green:active { transform: scale(0.95); }
 
         /* ==================== Toast 提示與動畫 ==================== */
@@ -456,7 +496,7 @@
             pointer-events: none; width: 90%; max-width: 380px;
         }
         .toast-msg {
-            background: rgba(15, 23, 42, 0.92); color: #FFFFFF; padding: 12px 18px; border-radius: 30px;
+            background: rgba(15, 23, 42, 0.92); color: var(--on-accent); padding: 12px 18px; border-radius: 30px;
             font-size: 0.88rem; font-weight: 800; text-align: center; backdrop-filter: blur(8px);
             box-shadow: 0 10px 24px rgba(0,0,0,0.22); border: 1.5px solid rgba(255,255,255,0.15);
             animation: toastPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -474,36 +514,36 @@
 
         /* ==================== 篩選器、結果卡片與歷史圖鑑 ==================== */
         .filter-container {
-            background: #F8FAFC; border-radius: var(--radius-sm); padding: 12px;
-            margin-bottom: 14px; border: 1.5px solid #E2E8F0; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+            background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px;
+            margin-bottom: 14px; border: 1.5px solid var(--border-line); box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
         }
-        .filter-title { font-size: 0.85rem; font-weight: 800; color: #475569; margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
+        .filter-title { font-size: 0.85rem; font-weight: 800; color: var(--text-mid); margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
         .filter-date-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; margin-bottom: 10px; }
         .filter-date-grid input[type="date"] { padding: 6px; font-size: 0.82rem; text-align: center; min-height: 42px; border-radius: 12px; }
-        .filter-separator { font-weight: 800; color: #94A3B8; text-align: center; font-size: 0.82rem; }
+        .filter-separator { font-weight: 800; color: var(--text-faint); text-align: center; font-size: 0.82rem; }
         .filter-btn-grid { display: flex; gap: 6px; width: 100%; flex-wrap: wrap; }
         .filter-btn-grid button { flex: 1; min-height: 40px; font-size: 0.8rem; padding: 4px; }
 
         .result-item { 
-            padding: 12px 14px; background-color: #F8FAFC; border-radius: var(--radius-sm); 
-            margin-bottom: 8px; font-size: 0.92rem; font-weight: 700; border: 1.5px solid #E2E8F0;
+            padding: 12px 14px; background-color: var(--surface-2); border-radius: var(--radius-sm); 
+            margin-bottom: 8px; font-size: 0.92rem; font-weight: 700; border: 1.5px solid var(--border-line);
             word-break: break-all; line-height: 1.55;
         }
         .restaurant-item-box { display: flex; flex-direction: column; gap: 8px; }
         .restaurant-sub-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
-        .team-badge { background: var(--poke-blue-light); color: var(--poke-blue); padding: 3px 10px; border-radius: 8px; font-weight: 900; border: 1px solid #BFDBFE; margin: 0 2px; display: inline-block; }
-        .bye-badge { background: #FFFBEB; color: #B45309; padding: 3px 10px; border-radius: 8px; font-weight: 900; border: 1px solid #FDE68A; display: inline-block; }
-        .meal-badge { background: #FFFBEB; color: #B45309; padding: 3px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 800; border: 1px solid #FDE68A; display: inline-block; }
+        .team-badge { background: var(--poke-blue-light); color: var(--poke-blue); padding: 3px 10px; border-radius: 8px; font-weight: 900; border: 1px solid var(--poke-blue-border); margin: 0 2px; display: inline-block; }
+        .bye-badge { background: var(--warn-bg); color: var(--warn-text); padding: 3px 10px; border-radius: 8px; font-weight: 900; border: 1px solid var(--warn-border); display: inline-block; }
+        .meal-badge { background: var(--warn-bg); color: var(--warn-text); padding: 3px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 800; border: 1px solid var(--warn-border); display: inline-block; }
 
         .history-card {
-            background: #FFFFFF; border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px;
-            border: 1.5px solid #E2E8F0; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03); transition: var(--transition);
+            background: var(--card-bg); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px;
+            border: 1.5px solid var(--border-line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03); transition: var(--transition);
         }
         .history-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-        .history-date-title { font-size: 0.95rem; color: #1E293B; font-weight: 900; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .history-date-title { font-size: 0.95rem; color: var(--text-strong); font-weight: 900; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .history-teams { 
             font-size: 0.88rem; line-height: 1.55; padding-top: 10px;
-            border-top: 1px dashed #E2E8F0; display: grid; grid-template-columns: 1fr; gap: 8px; font-weight: 700;
+            border-top: 1px dashed var(--border-line); display: grid; grid-template-columns: 1fr; gap: 8px; font-weight: 700;
         }
         .history-teams .full-width { grid-column: span 1; }
         .empty-text { color: var(--text-sub); font-size: 0.88rem; text-align: center; padding: 18px 0; font-weight: 700; }
@@ -526,7 +566,7 @@
         #editReviewContentModal, #editRestaurantDetailsModal { z-index: 3300; }
 
         .modal-content {
-            background: #FFFFFF; border-radius: var(--radius-lg);
+            background: var(--card-bg); border-radius: var(--radius-lg);
             width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; padding: 18px 18px 24px 18px;
             box-shadow: 0 20px 48px rgba(0,0,0,0.22); margin-top: 10px; animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             position: relative;
@@ -534,7 +574,7 @@
         .modal-header { 
             display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border-line); 
             padding-bottom: 12px; margin-bottom: 14px;
-            position: sticky; top: 0; background: rgba(255, 255, 255, 0.95); z-index: 10;
+            position: sticky; top: 0; background: var(--card-bg); z-index: 10;
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin-top: -6px; padding-top: 6px;
         }
         .modal-header h3 { margin: 0; font-size: 1.05rem; font-weight: 900; }
@@ -544,35 +584,35 @@
         .modal-rest-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
         .modal-rest-item {
             display: flex; justify-content: space-between; align-items: center;
-            padding: 10px 14px; background: #F8FAFC; border: 1.5px solid #E2E8F0;
+            padding: 10px 14px; background: var(--surface-2); border: 1.5px solid var(--border-line);
             border-radius: var(--radius-sm); font-size: 0.9rem; font-weight: 800;
             cursor: pointer; transition: var(--transition);
         }
-        .modal-rest-item:active { background: #E2E8F0; }
+        .modal-rest-item:active { background: var(--border-line); }
         .modal-rest-item .rest-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; }
         .modal-rest-item .btn-del-rest {
-            background: #FEF2F2; border: 1px solid #FCA5A5; color: #DC2626;
+            background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger);
             border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer;
             margin-left: auto; flex-shrink: 0;
         }
 
         .size-option-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
         .size-option-btn {
-            padding: 12px 14px; border: 2px solid #E2E8F0; background: #F8FAFC; border-radius: var(--radius-sm);
-            font-size: 0.95rem; font-weight: 800; color: #1E293B; cursor: pointer; text-align: center;
+            padding: 12px 14px; border: 2px solid var(--border-line); background: var(--surface-2); border-radius: var(--radius-sm);
+            font-size: 0.95rem; font-weight: 800; color: var(--text-strong); cursor: pointer; text-align: center;
             transition: var(--transition); min-height: 48px; display: flex; justify-content: space-between; align-items: center;
         }
-        .size-option-btn:active, .size-option-btn.active { background: var(--poke-yellow); border-color: #334155; box-shadow: 2px 2px 0px #334155; }
+        .size-option-btn:active, .size-option-btn.active { background: var(--poke-yellow); border-color: var(--text-mid); box-shadow: 2px 2px 0px var(--text-mid); }
 
         /* ==================== 拖曳區域與可拖曳人員標籤 ==================== */
         .drop-zone {
-            background: #F8FAFC; border: 2px dashed #CBD5E1; border-radius: var(--radius-sm);
+            background: var(--surface-2); border: 2px dashed var(--border-soft); border-radius: var(--radius-sm);
             padding: 10px; min-height: 52px; display: flex; flex-wrap: wrap; gap: 8px;
             align-items: center; margin-top: 6px; transition: var(--transition);
         }
         .drop-zone.drag-over { background: var(--poke-blue-light); border-color: var(--poke-blue); }
         .draggable-player {
-            background: var(--poke-yellow); color: #1E293B; border: 1.5px solid #334155;
+            background: var(--poke-yellow); color: var(--text-strong); border: 1.5px solid var(--text-mid);
             padding: 6px 12px; border-radius: 20px; font-weight: 800; font-size: 0.85rem;
             cursor: grab; display: inline-flex; align-items: center; gap: 6px;
             user-select: none; transition: transform 0.1s; line-height: 1.2; box-shadow: 0 2px 6px rgba(0,0,0,0.05);
@@ -581,40 +621,40 @@
         .draggable-player .btn-del-p {
             background: rgba(0,0,0,0.12); border: none; border-radius: 50%; width: 20px; height: 20px;
             display: inline-flex; justify-content: center; align-items: center; font-size: 0.85rem;
-            cursor: pointer; color: #333; margin-left: 2px; font-weight: bold;
+            cursor: pointer; color: var(--text-main); margin-left: 2px; font-weight: bold;
         }
         .draggable-player .btn-del-p:active { background: var(--poke-red); color: white; }
 
         /* ==================== 預組庫、專區按鈕與餐廳評價樣式 ==================== */
         .preset-card {
-            background: #F8FAFC; border: 2px solid #E2E8F0; border-radius: var(--radius-sm);
+            background: var(--surface-2); border: 2px solid var(--border-line); border-radius: var(--radius-sm);
             padding: 14px; margin-bottom: 12px; position: relative; transition: var(--transition);
         }
         .preset-card:active { background: var(--poke-blue-light); border-color: var(--poke-blue); }
-        .preset-card.disabled-preset { background: #F1F5F9; border-color: #CBD5E1; opacity: 0.75; cursor: not-allowed; }
+        .preset-card.disabled-preset { background: var(--surface-3); border-color: var(--border-soft); opacity: 0.75; cursor: not-allowed; }
         .preset-date { font-weight: 900; color: var(--poke-blue); font-size: 0.95rem; margin-bottom: 6px; }
-        .preset-card.disabled-preset .preset-date { color: #64748B; }
-        .preset-details { font-size: 0.85rem; color: #475569; font-weight: 700; line-height: 1.5; }
+        .preset-card.disabled-preset .preset-date { color: var(--text-sub); }
+        .preset-details { font-size: 0.85rem; color: var(--text-mid); font-weight: 700; line-height: 1.5; }
         .preset-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
-        .trainer-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #F1F5F9; font-size: 0.9rem; font-weight: 800; }
+        .trainer-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--surface-3); font-size: 0.9rem; font-weight: 800; }
         .trainer-list-item:last-child { border-bottom: none; }
 
         .total-matches-box {
-            background: linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%);
-            color: #FFFFFF; border-radius: var(--radius-sm); padding: 16px 18px;
+            background: linear-gradient(135deg, var(--poke-purple) 0%, var(--poke-purple) 100%);
+            color: var(--on-accent); border-radius: var(--radius-sm); padding: 16px 18px;
             display: flex; justify-content: space-between; align-items: center;
             margin-bottom: 14px; box-shadow: 0 6px 16px rgba(139, 92, 246, 0.25);
         }
         .total-matches-title { font-size: 1rem; font-weight: 900; display: flex; align-items: center; gap: 6px; }
-        .total-matches-count { font-size: 1.7rem; font-weight: 900; color: #FFCB05; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .total-matches-count { font-size: 1.7rem; font-weight: 900; color: var(--poke-yellow); text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
 
         .pool-item-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
         .pool-item-row input[type="text"] { flex: 1.2; }
         .pool-item-row input[type="number"] { flex: 0.8; text-align: center; }
 
         .btn-category-trigger {
-            width: 100%; padding: 12px 16px; background: #FFFFFF; border-radius: var(--radius-lg);
+            width: 100%; padding: 12px 16px; background: var(--card-bg); border-radius: var(--radius-lg);
             font-weight: 900; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-poke);
             transition: var(--transition); display: flex; align-items: center; justify-content: space-between;
             min-height: 50px; margin-bottom: 8px;
@@ -622,40 +662,40 @@
         .btn-category-trigger:last-child { margin-bottom: 0; }
         .btn-category-trigger:active { transform: scale(0.98); }
 
-        .star-rating { display: flex; gap: 4px; font-size: 1.5rem; cursor: pointer; color: #CBD5E1; user-select: none; }
+        .star-rating { display: flex; gap: 4px; font-size: 1.5rem; cursor: pointer; color: var(--border-soft); user-select: none; }
         .star-rating .star { transition: transform 0.1s, color 0.15s; }
-        .star-rating .star.active { color: #FFCB05; text-shadow: 0 0 6px rgba(255, 203, 5, 0.4); }
+        .star-rating .star.active { color: var(--poke-yellow); text-shadow: 0 0 6px rgba(255, 203, 5, 0.4); }
         .star-rating .star:active { transform: scale(1.2); }
         .review-card {
-            background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: var(--radius-sm);
+            background: var(--card-bg); border: 1.5px solid var(--border-line); border-radius: var(--radius-sm);
             padding: 12px; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);
             transition: var(--transition);
         }
-        .review-card.moderated { background: #FEF2F2; border-color: #FECACA; opacity: 0.85; }
+        .review-card.moderated { background: var(--danger-bg); border-color: var(--danger-border); opacity: 0.85; }
         .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-        .review-author { font-weight: 900; font-size: 0.88rem; color: #1E293B; }
-        .review-stars { color: #FFCB05; font-size: 0.9rem; font-weight: 800; }
-        .review-content { font-size: 0.88rem; color: #475569; font-weight: 700; line-height: 1.45; word-break: break-all; margin-top: 4px; }
-        .review-date { font-size: 0.75rem; color: #94A3B8; margin-top: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .review-author { font-weight: 900; font-size: 0.88rem; color: var(--text-strong); }
+        .review-stars { color: var(--poke-yellow); font-size: 0.9rem; font-weight: 800; }
+        .review-content { font-size: 0.88rem; color: var(--text-mid); font-weight: 700; line-height: 1.45; word-break: break-all; margin-top: 4px; }
+        .review-date { font-size: 0.75rem; color: var(--text-faint); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; }
         .admin-review-bar {
-            display: flex; gap: 4px; align-items: center; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #E2E8F0; justify-content: flex-end;
+            display: flex; gap: 4px; align-items: center; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border-line); justify-content: flex-end;
         }
 
         .btn-del-rest {
-            background: #FEF2F2; border: 1.5px solid #FCA5A5; color: #DC2626;
+            background: var(--danger-bg); border: 1.5px solid var(--danger-border); color: var(--danger);
             border-radius: 10px; padding: 4px 10px; font-size: 0.8rem; font-weight: 800;
             cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center;
             justify-content: center; gap: 4px; transition: var(--transition); min-height: 36px;
         }
-        .btn-del-rest:active { transform: scale(0.95); background: #FEE2E2; }
+        .btn-del-rest:active { transform: scale(0.95); background: var(--danger-bg); }
 
         .btn-pin-rest {
             padding: 4px 10px; border-radius: 10px; font-size: 0.8rem; font-weight: 800;
-            cursor: pointer; transition: var(--transition); border: 1.5px solid #E2E8F0;
-            background: #F8FAFC; color: #475569; display: inline-flex; align-items: center;
+            cursor: pointer; transition: var(--transition); border: 1.5px solid var(--border-line);
+            background: var(--surface-2); color: var(--text-mid); display: inline-flex; align-items: center;
             gap: 4px; white-space: nowrap; min-height: 36px;
         }
-        .btn-pin-rest.pinned { background: #FFFBEB; border-color: #F59E0B; color: #B45309; }
+        .btn-pin-rest.pinned { background: var(--warn-bg); border-color: var(--orange); color: var(--warn-text); }
         .btn-pin-rest:active { transform: scale(0.95); }
 
         @media (max-width: 480px) {
@@ -718,9 +758,9 @@
                 padding: 16px 14px calc(24px + env(safe-area-inset-bottom)) 14px;
             }
             .modal-header {
-                position: sticky; top: 0; background: #fff; z-index: 2;
+                position: sticky; top: 0; background: var(--card-bg); z-index: 2;
                 padding-bottom: 10px; margin-bottom: 4px;
-                border-bottom: 1px solid #EEF2F7;
+                border-bottom: 1px solid var(--surface-3);
             }
             .modal-close { min-width: 44px; min-height: 44px; }
         }
@@ -746,7 +786,244 @@
         @media (max-width: 560px) {
             #btnGenerate { position: sticky; bottom: 8px; z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
         }
-    </style>
+    
+        /* ============================================================
+           十種版面主題（可於後台切換；資料存 settings.theme）
+           ============================================================ */
+        html[data-theme="classic"] { } /* 經典：沿用 :root 預設 */
+
+        /* 1. 深夜霓虹 */
+        html[data-theme="neon"] {
+            --bg-color: #0B1020; --card-bg: #151B30; --surface-2: #101728; --surface-3: #1B2440;
+            --on-accent: #FFFFFF;
+            --text-main: #E8ECFF; --text-strong: #FFFFFF; --text-mid: #B9C2E0; --text-sub: #8A94B8; --text-faint: #636C8C;
+            --border-line: #26304F; --border-soft: #26304F;
+            --poke-red: #FF3D71; --poke-red-hover: #E52B5E; --poke-red-strong: #C21F4C;
+            --poke-blue: #4DA3FF; --poke-blue-light: #16233D; --poke-blue-border: #2B4570; --poke-blue-strong: #7CC0FF;
+            --poke-green: #2DD4BF; --poke-green-light: #10302E;
+            --poke-yellow: #FFD166; --poke-yellow-hover: #E5B94F;
+            --poke-purple: #A78BFA; --poke-purple-light: #1E1B38;
+            --ok: #2DD4BF; --ok-bg: #10302E; --ok-border: #1C5A55; --ok-text: #5EEAD4;
+            --warn-bg: #33270F; --warn-border: #6B5218; --warn-text: #FCD34D;
+            --danger: #FF5C7A; --danger-bg: #35141F; --danger-border: #7A2436; --danger-text: #FF98AC;
+            --orange: #FB923C; --orange-bg: #33210F; --orange-border: #7A4A18; --orange-text: #FDBA74;
+            --pink: #F472B6; --pink-bg: #33162A; --pink-border: #7A2E5C; --pink-text: #F9A8D4;
+            --radius: 18px; --radius-lg: 22px;
+            --shadow-poke: 0 0 0 1px rgba(77,163,255,0.08), 0 12px 32px -8px rgba(0,0,0,0.7);
+            --shadow-accent: 0 8px 24px rgba(255,61,113,0.35);
+            --page-bg-image: radial-gradient(circle at 15% 0%, rgba(77,163,255,0.18), transparent 45%), radial-gradient(circle at 85% 10%, rgba(167,139,250,0.16), transparent 45%);
+            --page-bg-size: cover;
+        }
+        html[data-theme="neon"] body { background-image: var(--page-bg-image); background-attachment: fixed; }
+
+        /* 2. 抹茶和風 */
+        html[data-theme="matcha"] {
+            --bg-color: #F4F7EF; --card-bg: #FFFEFB; --surface-2: #F4F7EF; --surface-3: #E8EFE0;
+            --text-main: #22301F; --text-strong: #16220F; --text-mid: #46543F; --text-sub: #6C7A63; --text-faint: #97A48D;
+            --border-line: #DDE5D3; --border-soft: #DDE5D3;
+            --poke-red: #7BA05B; --poke-red-hover: #668A48; --poke-red-strong: #557A3A;
+            --poke-blue: #6D8B74; --poke-blue-light: #EEF3E7; --poke-blue-border: #C9D8B8; --poke-blue-strong: #4F6A52;
+            --poke-green: #6B9B4E; --poke-green-light: #EDF4E3;
+            --poke-yellow: #D9B96E; --poke-yellow-hover: #C4A458;
+            --poke-purple: #8C9A6B; --poke-purple-light: #EFF3E5;
+            --ok: #6B9B4E; --ok-bg: #EDF4E3; --ok-border: #C9DCB2; --ok-text: #4E7233;
+            --warn-bg: #FBF5E2; --warn-border: #E8D69F; --warn-text: #8A6B21;
+            --danger: #C0653F; --danger-bg: #FBEEE8; --danger-border: #E6BBA9; --danger-text: #93472A;
+            --orange: #D08A4E; --orange-bg: #FBF0E5; --orange-border: #E8C4A2; --orange-text: #9C5C25;
+            --pink: #C98F94; --pink-bg: #FAEDEE; --pink-border: #E4C2C4; --pink-text: #96565C;
+            --radius: 20px; --radius-lg: 26px;
+            --shadow-poke: 0 6px 22px -8px rgba(74,96,58,0.18);
+            --shadow-accent: 0 6px 18px rgba(123,160,91,0.22);
+            --font-ui: 'M PLUS Rounded 1c', "Noto Serif TC", -apple-system, serif;
+        }
+
+        /* 3. 昭和復古 */
+        html[data-theme="retro"] {
+            --bg-color: #F3E9D2; --card-bg: #FCF6E7; --surface-2: #F3E9D2; --surface-3: #EBDFC3;
+            --text-main: #3B2A1A; --text-strong: #2A1C0F; --text-mid: #6B5236; --text-sub: #8A6E4C; --text-faint: #A99070;
+            --border-line: #DECBA8; --border-soft: #DECBA8;
+            --poke-red: #C1442E; --poke-red-hover: #A83724; --poke-red-strong: #8E2C1C;
+            --poke-blue: #2F6B7A; --poke-blue-light: #E3EDE8; --poke-blue-border: #B9D2CD; --poke-blue-strong: #1F4B57;
+            --poke-green: #5D7A47; --poke-green-light: #EAF0DE;
+            --poke-yellow: #E0A32E; --poke-yellow-hover: #C78C1F;
+            --poke-purple: #7A5C8E; --poke-purple-light: #EFE6F0;
+            --ok: #5D7A47; --ok-bg: #EAF0DE; --ok-border: #C6D5AF; --ok-text: #445C31;
+            --warn-bg: #FBEBCB; --warn-border: #E4C384; --warn-text: #8A5F16;
+            --danger: #B23A2E; --danger-bg: #F8E3DC; --danger-border: #E0B4A6; --danger-text: #8A2A20;
+            --orange: #C97A2B; --orange-bg: #F8EBDA; --orange-border: #E0BE92; --orange-text: #8F5314;
+            --pink: #C4726F; --pink-bg: #F8E7E4; --pink-border: #E2BEB9; --pink-text: #944845;
+            --radius: 6px; --radius-lg: 10px; --radius-sm: 6px;
+            --shadow-poke: 0 3px 0 #D6C29C, 0 8px 18px -10px rgba(59,42,26,0.35);
+            --shadow-accent: 0 4px 0 #A83724;
+        }
+
+        /* 4. 海洋微光 */
+        html[data-theme="ocean"] {
+            --bg-color: #EAF6F8; --card-bg: #FFFFFF; --surface-2: #EAF6F8; --surface-3: #DCEEF2;
+            --text-main: #0C2F3A; --text-strong: #07242D; --text-mid: #33606E; --text-sub: #5A8494; --text-faint: #86A9B6;
+            --border-line: #CDE5EB; --border-soft: #CDE5EB;
+            --poke-red: #0E9AA7; --poke-red-hover: #0B848F; --poke-red-strong: #086C76;
+            --poke-blue: #1E6F9F; --poke-blue-light: #E2F2F8; --poke-blue-border: #B7DDEB; --poke-blue-strong: #125274;
+            --poke-green: #17A673; --poke-green-light: #E3F6EF;
+            --poke-yellow: #FFC94D; --poke-yellow-hover: #E8B336;
+            --poke-purple: #4C8DA6; --poke-purple-light: #E8F2F6;
+            --ok: #17A673; --ok-bg: #E3F6EF; --ok-border: #A9DCC8; --ok-text: #0E7A54;
+            --warn-bg: #FFF8E5; --warn-border: #F0DCA8; --warn-text: #96712A;
+            --danger: #E05A5A; --danger-bg: #FDEDED; --danger-border: #F2BEBE; --danger-text: #A63B3B;
+            --orange: #E8813F; --orange-bg: #FDF0E6; --orange-border: #F0C6A5; --orange-text: #A85A25;
+            --pink: #E77A9E; --pink-bg: #FDECF2; --pink-border: #F3C2D3; --pink-text: #B3496C;
+            --radius: 18px; --radius-lg: 24px;
+            --shadow-poke: 0 8px 26px -10px rgba(14,154,167,0.28);
+            --shadow-accent: 0 6px 18px rgba(14,154,167,0.28);
+        }
+
+        /* 5. 櫻花物語 */
+        html[data-theme="sakura"] {
+            --bg-color: #FDF4F6; --card-bg: #FFFFFF; --surface-2: #FDF4F6; --surface-3: #FAE7EC;
+            --text-main: #3A2430; --text-strong: #2A1824; --text-mid: #704A5E; --text-sub: #9A6F85; --text-faint: #C0A0B0;
+            --border-line: #F3DCE3; --border-soft: #F3DCE3;
+            --poke-red: #E56A97; --poke-red-hover: #D2547F; --poke-red-strong: #B8406A;
+            --poke-blue: #8C7BC7; --poke-blue-light: #F2EFFB; --poke-blue-border: #DAD3F0; --poke-blue-strong: #6554A5;
+            --poke-green: #52B788; --poke-green-light: #E8F6EF;
+            --poke-yellow: #F7C948; --poke-yellow-hover: #E0B232;
+            --poke-purple: #B47BD6; --poke-purple-light: #F7EFFB;
+            --ok: #52B788; --ok-bg: #E8F6EF; --ok-border: #B6E0CB; --ok-text: #35835F;
+            --warn-bg: #FFF8E8; --warn-border: #F2E0B0; --warn-text: #9C7729;
+            --danger: #E0627E; --danger-bg: #FDECF0; --danger-border: #F3C0CC; --danger-text: #A8405A;
+            --orange: #EE9A63; --orange-bg: #FDF1E9; --orange-border: #F2CCB0; --orange-text: #AC6334;
+            --pink: #E56A97; --pink-bg: #FDF0F4; --pink-border: #F5CBD9; --pink-text: #B8406A;
+            --radius: 22px; --radius-lg: 28px;
+            --shadow-poke: 0 10px 28px -12px rgba(229,106,151,0.35);
+            --shadow-accent: 0 6px 18px rgba(229,106,151,0.32);
+            --page-bg-image: radial-gradient(circle at 10% 0%, rgba(229,106,151,0.10), transparent 40%), radial-gradient(circle at 90% 5%, rgba(180,123,214,0.10), transparent 40%);
+            --page-bg-size: cover;
+        }
+        html[data-theme="sakura"] body { background-image: var(--page-bg-image); background-attachment: fixed; }
+
+        /* 6. 極簡黑白 */
+        html[data-theme="mono"] {
+            --bg-color: #FAFAFA; --card-bg: #FFFFFF; --surface-2: #FAFAFA; --surface-3: #F0F0F0;
+            --text-main: #111111; --text-strong: #000000; --text-mid: #3D3D3D; --text-sub: #6E6E6E; --text-faint: #9E9E9E;
+            --border-line: #E3E3E3; --border-soft: #D6D6D6;
+            --poke-red: #111111; --poke-red-hover: #000000; --poke-red-strong: #000000;
+            --poke-blue: #444444; --poke-blue-light: #F4F4F4; --poke-blue-border: #D6D6D6; --poke-blue-strong: #111111;
+            --poke-green: #2F6F4F; --poke-green-light: #F0F4F1;
+            --poke-yellow: #8A8A8A; --poke-yellow-hover: #6E6E6E;
+            --poke-purple: #555555; --poke-purple-light: #F4F4F4;
+            --ok: #2F6F4F; --ok-bg: #F0F4F1; --ok-border: #CFDDD4; --ok-text: #275C42;
+            --warn-bg: #F5F3EC; --warn-border: #DDD6C2; --warn-text: #6B6141;
+            --danger: #A32B2B; --danger-bg: #F7EFEF; --danger-border: #E0C6C6; --danger-text: #8A2323;
+            --orange: #7A5A2E; --orange-bg: #F5F1EA; --orange-border: #DDD2C0; --orange-text: #61471F;
+            --pink: #7A5560; --pink-bg: #F6F0F2; --pink-border: #DCCCD2; --pink-text: #61434C;
+            --radius: 2px; --radius-lg: 4px; --radius-sm: 2px;
+            --shadow-poke: 0 1px 0 #E3E3E3;
+            --shadow-accent: 0 2px 0 #000000;
+        }
+
+        /* 7. 電子競技 */
+        html[data-theme="esports"] {
+            --bg-color: #12121C; --card-bg: #1B1B2B; --surface-2: #16161F; --surface-3: #232338;
+            --text-main: #E9E9F5; --text-strong: #FFFFFF; --text-mid: #B6B6CE; --text-sub: #8A8AA8; --text-faint: #64647E;
+            --border-line: #2E2E48; --border-soft: #2E2E48;
+            --poke-red: #FF2E63; --poke-red-hover: #E01E50; --poke-red-strong: #B81540;
+            --poke-blue: #00E5FF; --poke-blue-light: #102833; --poke-blue-border: #1C5570; --poke-blue-strong: #7CF0FF;
+            --poke-green: #2AE08A; --poke-green-light: #0F2E22;
+            --poke-yellow: #FFE066; --poke-yellow-hover: #EBCB4C;
+            --poke-purple: #B14BFF; --poke-purple-light: #241438;
+            --ok: #2AE08A; --ok-bg: #0F2E22; --ok-border: #1C5C42; --ok-text: #7CF0B8;
+            --warn-bg: #332B0F; --warn-border: #6B5A18; --warn-text: #FFE066;
+            --danger: #FF4D6D; --danger-bg: #33121B; --danger-border: #75243A; --danger-text: #FF9AB0;
+            --orange: #FF9F1C; --orange-bg: #33230F; --orange-border: #754F18; --orange-text: #FFC47A;
+            --pink: #FF6EC7; --pink-bg: #321531; --pink-border: #752E62; --pink-text: #FFA6DE;
+            --radius: 4px; --radius-lg: 8px; --radius-sm: 4px;
+            --shadow-poke: 0 0 0 1px rgba(0,229,255,0.10), 0 10px 30px -12px rgba(0,229,255,0.35);
+            --shadow-accent: 0 0 18px rgba(255,46,99,0.55);
+            --font-ui: "Rajdhani", 'M PLUS Rounded 1c', -apple-system, sans-serif;
+        }
+
+        /* 8. 暖陽奶茶 */
+        html[data-theme="milktea"] {
+            --bg-color: #FBF6F0; --card-bg: #FFFFFF; --surface-2: #FBF6F0; --surface-3: #F5EAE0;
+            --text-main: #3D2E22; --text-strong: #2B1F16; --text-mid: #6E5744; --text-sub: #93785F; --text-faint: #B9A28C;
+            --border-line: #EEDFCF; --border-soft: #EEDFCF;
+            --poke-red: #C08457; --poke-red-hover: #A96F45; --poke-red-strong: #8E5A34;
+            --poke-blue: #8E9C6E; --poke-blue-light: #F1F3E9; --poke-blue-border: #D8DEC4; --poke-blue-strong: #6B7852;
+            --poke-green: #7A9A4E; --poke-green-light: #EEF4E3;
+            --poke-yellow: #E3B04B; --poke-yellow-hover: #CB9A37;
+            --poke-purple: #A987A0; --poke-purple-light: #F6EFF4;
+            --ok: #7A9A4E; --ok-bg: #EEF4E3; --ok-border: #CEDCB0; --ok-text: #5C7A34;
+            --warn-bg: #FBF0DC; --warn-border: #EBD1A4; --warn-text: #8C6A24;
+            --danger: #C25E4A; --danger-bg: #FBEBE7; --danger-border: #E8BCB0; --danger-text: #96412F;
+            --orange: #CE8340; --orange-bg: #FBEEE0; --orange-border: #EBC5A2; --orange-text: #9E5B24;
+            --pink: #C97F86; --pink-bg: #FAECEC; --pink-border: #E8C0C2; --pink-text: #9A525A;
+            --radius: 20px; --radius-lg: 26px;
+            --shadow-poke: 0 8px 26px -10px rgba(140,100,70,0.22);
+            --shadow-accent: 0 6px 16px rgba(192,132,87,0.30);
+        }
+
+        /* 9. 森林炭黑 */
+        html[data-theme="forest"] {
+            --bg-color: #0F1A15; --card-bg: #17251D; --surface-2: #13201A; --surface-3: #1E2F25;
+            --text-main: #E4EFE7; --text-strong: #FFFFFF; --text-mid: #B2C8BA; --text-sub: #8AA294; --text-faint: #62796C;
+            --border-line: #26392D; --border-soft: #26392D;
+            --poke-red: #5FD08A; --poke-red-hover: #48B873; --poke-red-strong: #359C5C;
+            --poke-blue: #6FB6D9; --poke-blue-light: #142C31; --poke-blue-border: #23525C; --poke-blue-strong: #9BD6ED;
+            --poke-green: #5FD08A; --poke-green-light: #12291C;
+            --poke-yellow: #E3C878; --poke-yellow-hover: #CDB25F;
+            --poke-purple: #9E8FD1; --poke-purple-light: #201D33;
+            --ok: #5FD08A; --ok-bg: #12291C; --ok-border: #1E5136; --ok-text: #8FE8AE;
+            --warn-bg: #2B2716; --warn-border: #5C5228; --warn-text: #E3C878;
+            --danger: #E8776A; --danger-bg: #2C1714; --danger-border: #632C25; --danger-text: #F3A99F;
+            --orange: #D9A05F; --orange-bg: #2B2115; --orange-border: #5F4725; --orange-text: #EFC48F;
+            --pink: #D98FB0; --pink-bg: #2B1A22; --pink-border: #5F2F42; --pink-text: #F0B6CE;
+            --radius: 14px; --radius-lg: 20px;
+            --shadow-poke: 0 0 0 1px rgba(95,208,138,0.06), 0 12px 30px -12px rgba(0,0,0,0.75);
+            --shadow-accent: 0 8px 22px rgba(95,208,138,0.28);
+        }
+
+        /* 10. 微光柔霧 */
+        html[data-theme="mist"] {
+            --bg-color: #F2F4F8; --card-bg: rgba(255,255,255,0.78); --surface-2: #EEF1F6; --surface-3: #E6EAF2;
+            --text-main: #1B2436; --text-strong: #101827; --text-mid: #47546B; --text-sub: #6B788F; --text-faint: #97A2B5;
+            --border-line: #DDE3EC; --border-soft: #DDE3EC;
+            --poke-red: #6B7BF7; --poke-red-hover: #5566E0; --poke-red-strong: #4153C4;
+            --poke-blue: #5B8DEF; --poke-blue-light: #EEF2FE; --poke-blue-border: #CBD8FA; --poke-blue-strong: #3A63C0;
+            --poke-green: #4FB98A; --poke-green-light: #EBF6F1;
+            --poke-yellow: #F4C95D; --poke-yellow-hover: #DFB344;
+            --poke-purple: #9B7BF0; --poke-purple-light: #F3EFFE;
+            --ok: #4FB98A; --ok-bg: #EBF6F1; --ok-border: #BFE3D3; --ok-text: #33815C;
+            --warn-bg: #FFF6E3; --warn-border: #EDD9A8; --warn-text: #8C6C22;
+            --danger: #E06767; --danger-bg: #FCEEEE; --danger-border: #F0C6C6; --danger-text: #A84444;
+            --orange: #E79455; --orange-bg: #FCF0E7; --orange-border: #EEC9A9; --orange-text: #A46B2C;
+            --pink: #E183A8; --pink-bg: #FBEEF3; --pink-border: #EFC8D8; --pink-text: #AE4F76;
+            --radius: 24px; --radius-lg: 32px;
+            --shadow-poke: 0 14px 40px -18px rgba(50,70,110,0.30);
+            --shadow-accent: 0 10px 26px rgba(107,123,247,0.28);
+            --page-bg-image: radial-gradient(circle at 20% 10%, rgba(107,123,247,0.14), transparent 45%), radial-gradient(circle at 80% 0%, rgba(155,123,240,0.12), transparent 45%);
+            --page-bg-size: cover;
+        }
+        html[data-theme="mist"] body { background-image: var(--page-bg-image); background-attachment: fixed; }
+        html[data-theme="mist"] .box, html[data-theme="mist"] .sg-card, html[data-theme="mist"] .modal-content {
+            backdrop-filter: blur(14px);
+        }
+
+
+        /* ===== 版面風格選擇 ===== */
+        .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .theme-card {
+            border: 2px solid var(--border-line); border-radius: 14px; overflow: hidden;
+            cursor: pointer; background: var(--card-bg); transition: var(--transition);
+            padding: 0; text-align: left;
+        }
+        .theme-card:active { transform: scale(0.97); }
+        .theme-card.on { border-color: var(--poke-purple); box-shadow: 0 0 0 3px var(--poke-purple-light); }
+        .theme-swatch { height: 46px; display: flex; }
+        .theme-swatch span { flex: 1; }
+        .theme-meta { padding: 8px 10px 10px; }
+        .theme-name { font-size: 0.82rem; font-weight: 900; color: var(--text-main); display:flex; align-items:center; gap:4px; }
+        .theme-tick { margin-left:auto; color: var(--poke-purple); font-size: 0.9rem; }
+        .theme-desc { font-size: 0.7rem; color: var(--text-sub); margin-top: 2px; line-height: 1.35; }
+</style>
 </head>
 <body>
     <!-- 全域 Toast 提示容器 -->
@@ -781,7 +1058,7 @@
         <div class="section-header" style="align-items: flex-start;">
             <h3>⚡ 預訂對戰圖鑑</h3>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                <span id="upcomingVehicleBadge" class="btn-usage-badge" style="background:#EEF6FF; border-color:#BFDBFE; color:var(--poke-blue); cursor:default;">車輛: 0</span>
+                <span id="upcomingVehicleBadge" class="btn-usage-badge" style="background:var(--poke-blue-light); border-color:var(--poke-blue-border); color:var(--poke-blue); cursor:default;">車輛: 0</span>
                 <button id="btnUpcomingMatchUsage" class="btn-usage-badge" onclick="handleUpcomingUsageClick()">
                     本次場次
                 </button>
@@ -805,11 +1082,11 @@
 
 
 
-    <div class="box" style="margin-top: 14px; border-color: #F59E0B; background: #FFFBEB;">
+    <div class="box" style="margin-top: 14px; border-color: var(--orange); background: var(--warn-bg);">
         <div class="section-header" style="margin-bottom: 8px;">
-            <h3 style="color: #B45309;">⭐ 餐廳評價</h3>
+            <h3 style="color: var(--warn-text);">⭐ 餐廳評價</h3>
         </div>
-        <button type="button" class="btn-pool-trigger" style="border-color: #F59E0B; color: #B45309;" onclick="openRestaurantReviewModal()">
+        <button type="button" class="btn-pool-trigger" style="border-color: var(--orange); color: var(--warn-text);" onclick="openRestaurantReviewModal()">
             <span>🍽️ 進入餐廳評價專區</span>
             <span>查看星級與留言 ➔</span>
         </button>
@@ -826,28 +1103,28 @@
                 <span>⚡ 未來對戰圖鑑</span>
                 <span style="background: var(--poke-blue-light); padding: 2px 10px; border-radius: 12px; font-size: 0.85rem;" id="upcomingBattlesBadgeCount">0 筆</span>
             </button>
-            <button type="button" class="btn-category-trigger" style="border: 2px solid #64748B; color: #334155;" onclick="openHistoryBattlesModal()">
+            <button type="button" class="btn-category-trigger" style="border: 2px solid var(--text-sub); color: var(--text-mid);" onclick="openHistoryBattlesModal()">
                 <span>📜 歷史對戰圖鑑</span>
-                <span style="background: #F1F5F9; padding: 2px 10px; border-radius: 12px; font-size: 0.85rem;" id="historyBattlesBadgeCount">0 筆</span>
+                <span style="background: var(--surface-3); padding: 2px 10px; border-radius: 12px; font-size: 0.85rem;" id="historyBattlesBadgeCount">0 筆</span>
             </button>
         </div>
     </div>
 
     <!-- 後台管理入口（僅總管理員） -->
-    <div class="box" id="adminHubBox" data-perm="anyadmin" style="margin-top: 18px; border-color: #0F172A; background: #F1F5F9;">
+    <div class="box" id="adminHubBox" data-perm="anyadmin" style="margin-top: 18px; border-color: var(--text-main); background: var(--surface-3);">
         <div class="section-header" style="margin-bottom: 8px;">
-            <h3 style="color: #0F172A;">⚙️ 後台管理</h3>
+            <h3 style="color: var(--text-main);">⚙️ 後台管理</h3>
         </div>
-        <button type="button" class="btn-pool-trigger" style="border-color: #0F172A; color: #0F172A;" onclick="openAdminHub()">
+        <button type="button" class="btn-pool-trigger" style="border-color: var(--text-main); color: var(--text-main);" onclick="openAdminHub()">
             <span>🔐 進入後台管理</span>
             <span style="font-size:0.8rem;white-space:nowrap;">全部專區 ➔</span>
         </button>
     </div>
 
     <!-- 被授權者的首頁管理入口（總管理員不看這個，他用後台總覽） -->
-    <div class="box" id="myAdminBox" data-perm="anyadmin" style="margin-top: 14px; border-color: #0F172A; background: #F8FAFC;">
+    <div class="box" id="myAdminBox" data-perm="anyadmin" style="margin-top: 14px; border-color: var(--text-main); background: var(--surface-2);">
         <div class="section-header" style="margin-bottom: 8px;">
-            <h3 style="color: #0F172A;">🛠️ 管理功能</h3>
+            <h3 style="color: var(--text-main);">🛠️ 管理功能</h3>
         </div>
         <div id="myAdminList"></div>
     </div>
@@ -860,44 +1137,68 @@
                 <h3>⚙️ 後台管理</h3>
                 <button type="button" class="modal-close" onclick="closeAdminHub()">✖</button>
             </div>
-            <p style="font-size:0.84rem;color:#6B7280;margin:0 0 14px 0;line-height:1.6;">
+            <p style="font-size:0.84rem;color:var(--text-sub);margin:0 0 14px 0;line-height:1.6;">
                 只會顯示你被授權的專區。
             </p>
 
-            <div class="hub-item" id="itemEvents" style="border-color:#F97316;background:#FFF7ED;">
-                <div class="hub-title" style="color:#C2410C;">🗂 活動與抽籤管理</div>
+            <div class="hub-item" id="itemEvents" style="border-color:var(--orange);background:var(--orange-bg);">
+                <div class="hub-title" style="color:var(--orange-text);">🗂 活動與抽籤管理</div>
                 <div class="hub-sub">建立活動日期、開放報名、擲球配對</div>
-                <button type="button" class="hub-btn" style="background:#C2410C;" onclick="closeAdminHub(); openEventAdminModal();">進入</button>
+                <button type="button" class="hub-btn" style="background:var(--orange-text);" onclick="closeAdminHub(); openEventAdminModal();">進入</button>
             </div>
 
-            <div class="hub-item" id="itemNickname" style="border-color:#F472B6;background:#FDF2F8;">
-                <div class="hub-title" style="color:#BE185D;">🏷️ 暱稱對應</div>
-                <div class="hub-sub">管理 Google 帳號 ↔ 群組暱稱（已對應 <strong id="nicknameMapBadge" style="color:#BE185D;">0</strong> 人）</div>
-                <button type="button" class="hub-btn" style="background:#BE185D;" onclick="closeAdminHub(); openNicknameMapModal();">進入</button>
+            <div class="hub-item" id="itemNickname" style="border-color:var(--pink);background:var(--pink-bg);">
+                <div class="hub-title" style="color:var(--pink-text);">🏷️ 暱稱對應</div>
+                <div class="hub-sub">管理 Google 帳號 ↔ 群組暱稱（已對應 <strong id="nicknameMapBadge" style="color:var(--pink-text);">0</strong> 人）</div>
+                <button type="button" class="hub-btn" style="background:var(--pink-text);" onclick="closeAdminHub(); openNicknameMapModal();">進入</button>
             </div>
 
-            <div class="hub-item" id="itemRookie" style="border-color:#10B981;background:#ECFDF5;">
-                <div class="hub-title" style="color:#047857;">🔰 新手保護期</div>
-                <div class="hub-sub">強制同隊設定（目前 <strong id="rookieProtectionBadge" style="color:#047857;">0</strong> 組）</div>
-                <button type="button" class="hub-btn" style="background:#047857;" onclick="closeAdminHub(); openRookieProtectionModal();">進入</button>
+            <div class="hub-item" id="itemRookie" style="border-color:var(--ok);background:var(--ok-bg);">
+                <div class="hub-title" style="color:var(--ok-text);">🔰 新手保護期</div>
+                <div class="hub-sub">強制同隊設定（目前 <strong id="rookieProtectionBadge" style="color:var(--ok-text);">0</strong> 組）</div>
+                <button type="button" class="hub-btn" style="background:var(--ok-text);" onclick="closeAdminHub(); openRookieProtectionModal();">進入</button>
             </div>
 
-            <div class="hub-item" id="itemVehicle" style="border-color:#2A75BB;background:#EEF6FF;">
+            <div class="hub-item" id="itemVehicle" style="border-color:var(--poke-blue);background:var(--poke-blue-light);">
                 <div class="hub-title" style="color:var(--poke-blue);">🚗 車輛管理</div>
                 <div class="hub-sub">車輛規則與共乘設定</div>
                 <button type="button" class="hub-btn" style="background:var(--poke-blue);" onclick="closeAdminHub(); openVehicleManagementModal();">進入</button>
             </div>
 
-            <div class="hub-item" id="itemPool" style="border-color:#8B5CF6;background:#FAF5FF;">
+            <div class="hub-item" id="itemPool" style="border-color:var(--poke-purple);background:var(--poke-purple-light);">
                 <div class="hub-title" style="color:var(--poke-purple);">🎯 對戰場次管理</div>
                 <div class="hub-sub">總場次 <strong id="mainTotalMatchesBadge" style="color:var(--poke-purple);">0</strong> 場</div>
                 <button type="button" class="hub-btn" style="background:var(--poke-purple);" onclick="closeAdminHub(); openPoolManagementModal();">進入</button>
             </div>
 
-            <div class="hub-item" id="itemPerms" data-perm="admin" style="border-color:#0F172A;background:#F1F5F9;">
-                <div class="hub-title" style="color:#0F172A;">👤 成員權限管理</div>
+            <div class="hub-item" id="itemPerms" data-perm="admin" style="border-color:var(--text-main);background:var(--surface-3);">
+                <div class="hub-title" style="color:var(--text-main);">👤 成員權限管理</div>
                 <div class="hub-sub">指派誰可以抽籤、管暱稱、管車輛等（僅總管理員）</div>
-                <button type="button" class="hub-btn" style="background:#0F172A;" onclick="closeAdminHub(); openPermissionModal();">進入</button>
+                <button type="button" class="hub-btn" style="background:var(--text-main);" onclick="closeAdminHub(); openPermissionModal();">進入</button>
+            </div>
+
+            <div class="hub-item" id="itemTheme" data-perm="admin" style="border-color:var(--poke-purple);background:var(--poke-purple-light);">
+                <div class="hub-title" style="color:var(--poke-purple);">🎨 版面風格</div>
+                <div class="hub-sub">十種主題任選，立即切換全站外觀</div>
+                <button type="button" class="hub-btn" style="background:var(--poke-purple);" onclick="closeAdminHub(); openThemeModal();">進入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 版面風格選擇彈窗 -->
+    <div id="themeModal" class="modal-backdrop" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🎨 版面風格</h3>
+                <button type="button" class="modal-close" onclick="closeThemeModal()">✖</button>
+            </div>
+            <p style="font-size:0.84rem;color:var(--text-sub);margin:0 0 14px 0;line-height:1.6;">
+                選一個順眼的風格，全站立即套用。設定會存在資料庫，所有裝置同步。
+            </p>
+            <div id="themeGrid" class="theme-grid"></div>
+            <div style="display:flex;gap:10px;margin-top:16px;">
+                <button type="button" class="action-btn" style="background:var(--surface-3);color:var(--text-mid);" onclick="resetTheme()">恢復預設</button>
+                <button type="button" class="action-btn btn-primary" onclick="closeThemeModal()">完成</button>
             </div>
         </div>
     </div>
@@ -915,11 +1216,11 @@
                 </div>
             </div>
 
-            <div data-perm="review" style="background: #FFFBEB; border: 1.5px dashed #F59E0B; border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px;">
-                <label style="color: #B45309; font-size: 0.88rem; margin-bottom: 6px;">➕ 新增餐廳至選單：</label>
+            <div data-perm="review" style="background: var(--warn-bg); border: 1.5px dashed var(--orange); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px;">
+                <label style="color: var(--warn-text); font-size: 0.88rem; margin-bottom: 6px;">➕ 新增餐廳至選單：</label>
                 <div class="input-with-btn">
                     <input type="text" id="addNewRestaurantInput" placeholder="輸入名稱或貼上 Google Map 連結..." style="font-size: 0.88rem; min-height: 40px; padding: 6px 10px;">
-                    <button type="button" class="btn-paste" style="background:#F59E0B; color:#FFFFFF; border-color:#D97706; min-height: 40px;" onclick="addNewRestaurantFromReviewModal()">新增</button>
+                    <button type="button" class="btn-paste" style="background:var(--orange); color:var(--on-accent); border-color:#D97706; min-height: 40px;" onclick="addNewRestaurantFromReviewModal()">新增</button>
                 </div>
             </div>
 
@@ -934,26 +1235,26 @@
                 </div>
             </div>
 
-            <div id="restaurantRatingSummary" style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; display: none; align-items: center; justify-content: space-between; gap: 8px;">
+            <div id="restaurantRatingSummary" style="background: var(--surface-2); border: 1.5px solid var(--border-line); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; display: none; align-items: center; justify-content: space-between; gap: 8px;">
                 <div style="flex: 1; min-width: 0;">
                     <a id="summaryRestNameLink" href="#" target="_blank" rel="noopener noreferrer" class="restaurant-link" style="font-size: 1rem; font-weight: 900; display: inline-flex; align-items: center; gap: 4px; word-break: break-word;" title="開啟 Google 地圖查看">
                         📍 <span id="summaryRestNameText"></span> 🔗
                     </a>
-                    <div id="summaryRestLastDate" style="font-size: 0.78rem; color: #047857; font-weight: 800; margin-top: 3px;"></div>
-                    <span id="summaryRestCount" style="font-size: 0.8rem; color: #64748B; font-weight: 800; display: block; margin-top: 2px;">尚無評價</span>
+                    <div id="summaryRestLastDate" style="font-size: 0.78rem; color: var(--ok-text); font-weight: 800; margin-top: 3px;"></div>
+                    <span id="summaryRestCount" style="font-size: 0.8rem; color: var(--text-sub); font-weight: 800; display: block; margin-top: 2px;">尚無評價</span>
                     <button type="button" class="btn-edit" style="margin-top: 6px; padding: 2px 8px; font-size: 0.75rem; min-height: 28px;" onclick="openEditRestaurantDetailsModal()">✏️ 編輯餐廳名稱 / 連結</button>
                 </div>
                 <div style="text-align: right; flex-shrink: 0;">
                     <span id="summaryRestRatingText" style="font-size: 1.5rem; font-weight: 900; color: #D97706;">0.0</span>
-                    <div id="summaryRestStars" style="color: #FFCB05; font-size: 0.9rem;">★★★★★</div>
+                    <div id="summaryRestStars" style="color: var(--poke-yellow); font-size: 0.9rem;">★★★★★</div>
                 </div>
             </div>
 
-            <div id="addReviewForm" style="display: none; background: #FFFFFF; border: 2px solid #FDE68A; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px;">
-                <label style="color: #B45309; font-size: 0.9rem;">✍️ 撰寫評論與評分：</label>
+            <div id="addReviewForm" style="display: none; background: var(--card-bg); border: 2px solid var(--warn-border); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px;">
+                <label style="color: var(--warn-text); font-size: 0.9rem;">✍️ 撰寫評論與評分：</label>
                 
                 <div style="display: flex; align-items: center; gap: 8px; margin: 8px 0;">
-                    <span style="font-size: 0.85rem; font-weight: 800; color: #475569;">給予評分：</span>
+                    <span style="font-size: 0.85rem; font-weight: 800; color: var(--text-mid);">給予評分：</span>
                     <div class="star-rating" id="starRatingInput">
                         <span class="star active" data-value="1" onclick="setReviewRating(1)">★</span>
                         <span class="star active" data-value="2" onclick="setReviewRating(2)">★</span>
@@ -964,7 +1265,7 @@
                 </div>
 
                 <div class="label-header" style="margin-top: 10px; margin-bottom: 4px;">
-                    <label style="margin:0; font-size:0.85rem; color:#475569;">👤 評價者（你的登入身分）</label>
+                    <label style="margin:0; font-size:0.85rem; color:var(--text-mid);">👤 評價者（你的登入身分）</label>
                 </div>
                 <div id="reviewAuthorDisplay" class="review-author-display">請先用 Google 登入</div>
 
@@ -977,16 +1278,16 @@
                     <textarea id="reviewCommentInput" placeholder="分享這家餐廳的口味、氣氛或推薦菜色..." style="font-size: 0.88rem; min-height: 70px; padding: 8px 10px;"></textarea>
                 </div>
 
-                <button type="button" class="action-btn btn-primary" style="width: 100%; min-height: 42px; font-size: 0.9rem; background: #F59E0B; border-color: #D97706;" onclick="submitRestaurantReview()">💬 發送評論</button>
+                <button type="button" class="action-btn btn-primary" style="width: 100%; min-height: 42px; font-size: 0.9rem; background: var(--orange); border-color: #D97706;" onclick="submitRestaurantReview()">💬 發送評論</button>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 6px;">
                 <label style="margin: 0;">💬 歷史留言評論列表：</label>
-                <span id="reviewAdminBadge" style="display: none; font-size: 0.75rem; color: #DC2626; background: #FEF2F2; border: 1px solid #FCA5A5; padding: 2px 8px; border-radius: 10px; font-weight: 900;">🛡️ 評論管理模式已啟用</span>
+                <span id="reviewAdminBadge" style="display: none; font-size: 0.75rem; color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger-border); padding: 2px 8px; border-radius: 10px; font-weight: 900;">🛡️ 評論管理模式已啟用</span>
             </div>
             <div id="reviewLinkBar" style="display:none; margin-bottom:8px;">
                 <button type="button" class="btn-edit" style="width:100%; padding:8px; font-size:0.8rem;" onclick="linkAllReviewUidsEverywhere()">🔗 依暱稱回填全部舊評論的帳號 UID</button>
-                <div style="font-size:0.72rem;color:#94A3B8;margin-top:4px;line-height:1.5;">舊評論沒有 UID。比對成員暱稱後補上，之後本人就能自己編輯／刪除。</div>
+                <div style="font-size:0.72rem;color:var(--text-faint);margin-top:4px;line-height:1.5;">舊評論沒有 UID。比對成員暱稱後補上，之後本人就能自己編輯／刪除。</div>
             </div>
             <div id="reviewListContainer" style="margin-top: 4px; max-height: 280px; overflow-y: auto;">
                 <div class="empty-text">請先選擇餐廳以查看評價與評論</div>
@@ -1028,7 +1329,7 @@
                 <input type="text" id="editReviewAuthorInput" placeholder="輸入暱稱...">
             </div>
             <div style="display: flex; align-items: center; gap: 8px; margin: 10px 0;">
-                <span style="font-size: 0.88rem; font-weight: 800; color: #334155;">⭐ 修改評分：</span>
+                <span style="font-size: 0.88rem; font-weight: 800; color: var(--text-mid);">⭐ 修改評分：</span>
                 <div class="star-rating" id="editStarRatingInput">
                     <span class="star active" data-value="1" onclick="setEditReviewRating(1)">★</span>
                     <span class="star active" data-value="2" onclick="setEditReviewRating(2)">★</span>
@@ -1055,11 +1356,11 @@
                 <h3>🔰 新手保護期設定（拖曳 / 選擇同隊）</h3>
                 <button type="button" class="modal-close" onclick="closeRookieProtectionModal()">✖</button>
             </div>
-            <div style="font-size: 0.88rem; color: #047857; font-weight: 800; margin-bottom: 14px; background: #ECFDF5; padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid #A7F3D0; line-height: 1.6;">
+            <div style="font-size: 0.88rem; color: var(--ok-text); font-weight: 800; margin-bottom: 14px; background: var(--ok-bg); padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--ok-border); line-height: 1.6;">
                 💡 <strong>說明：</strong>將需要先排在同一隊伍的訓練家加入同一個強行同隊組（可新增多組、每組多人）。抽籤配對時將自動把同組出席訓練家優先分配至同一隊伍。
             </div>
             <div class="section-header" style="margin-top: 10px; margin-bottom: 8px;">
-                <label style="margin: 0; color: #047857; font-size: 0.95rem;">🤝 強行同隊組別管理：</label>
+                <label style="margin: 0; color: var(--ok-text); font-size: 0.95rem;">🤝 強行同隊組別管理：</label>
                 <button type="button" class="btn-green" style="font-size: 0.78rem; padding: 3px 10px; min-height: 32px; font-weight: 900;" onclick="addRookieGroup()">➕ 新增同隊組</button>
             </div>
             <div id="rookieGroupsContainer" style="margin-bottom: 16px;"></div>
@@ -1067,7 +1368,7 @@
             <div class="tag-container" id="rookieTrainerPoolContainer"></div>
             <div class="btn-action" style="margin-top: 20px;">
                 <button type="button" class="action-btn btn-secondary" onclick="closeRookieProtectionModal()">取消</button>
-                <button type="button" class="action-btn btn-primary" style="background:#10B981; border-color:#059669;" onclick="saveRookieConfigFromModal()">💾 儲存修改</button>
+                <button type="button" class="action-btn btn-primary" style="background:var(--ok); border-color:#059669;" onclick="saveRookieConfigFromModal()">💾 儲存修改</button>
             </div>
         </div>
     </div>
@@ -1079,7 +1380,7 @@
                 <h3>🚗 車輛設定與車主分配</h3>
                 <button type="button" class="modal-close" onclick="closeVehicleManagementModal()">✖</button>
             </div>
-            <div style="font-size: 0.88rem; color: #475569; font-weight: 800; margin-bottom: 14px; background: #F8FAFC; padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid #E2E8F0; line-height: 1.6;">
+            <div style="font-size: 0.88rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px; background: var(--surface-2); padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-line); line-height: 1.6;">
                 💡 <strong>說明：</strong>出席人員中，只要包含「獨立車輛」訓練家出席一人即 +1 車；「共用車輛組」內無論幾人出席，該組算 +1 車。
             </div>
             <label style="color: var(--poke-blue); font-size: 0.95rem;">🚙 獨立車輛訓練家（每位出席算 1 車）：</label>
@@ -1105,7 +1406,7 @@
                 <h3 id="confirmModalTitle">❓ 請確認</h3>
                 <button type="button" class="modal-close" onclick="closeConfirmModal(false)">✖</button>
             </div>
-            <div id="confirmModalText" style="font-size: 0.95rem; color: #334155; font-weight: 800; margin-bottom: 18px; white-space: pre-line;"></div>
+            <div id="confirmModalText" style="font-size: 0.95rem; color: var(--text-mid); font-weight: 800; margin-bottom: 18px; white-space: pre-line;"></div>
             <div class="btn-action">
                 <button type="button" class="action-btn btn-secondary" onclick="closeConfirmModal(false)">取消</button>
                 <button type="button" class="action-btn btn-primary" id="confirmModalSubmitBtn" onclick="closeConfirmModal(true)">確定</button>
@@ -1120,7 +1421,7 @@
                 <h3 id="passwordModalTitle">🔐 請輸入驗證密碼</h3>
                 <button type="button" class="modal-close" onclick="closePasswordModal()">✖</button>
             </div>
-            <div id="passwordModalSubtext" style="font-size: 0.9rem; color: #475569; font-weight: 800; margin-bottom: 14px;">
+            <div id="passwordModalSubtext" style="font-size: 0.9rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px;">
                 請輸入驗證密碼以繼續：
             </div>
             <div class="input-group">
@@ -1182,25 +1483,25 @@
                 <h3>🎯 本次對戰場次設定與加碼</h3>
                 <button type="button" class="modal-close" onclick="closeUpcomingModal()">✖</button>
             </div>
-            <div style="font-size: 0.9rem; color: #475569; font-weight: 800; margin-bottom: 14px;">
+            <div style="font-size: 0.9rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px;">
                 請選擇要設定或編輯的場次項目：
             </div>
             <div class="size-option-list">
                 <button type="button" class="size-option-btn" onclick="triggerSetBaseMatches()">
                     <span>🎯 本次場次</span>
-                    <span id="modalBaseMatchText" style="font-size:0.85rem; color:#64748B;"></span>
+                    <span id="modalBaseMatchText" style="font-size:0.85rem; color:var(--text-sub);"></span>
                 </button>
-                <button type="button" class="size-option-btn" style="background:#FFF7D6; border-color:#FFE885; color:#8A6D00;" onclick="triggerSetBonusMatches()">
+                <button type="button" class="size-option-btn" style="background:var(--warn-bg); border-color:#FFE885; color:var(--warn-text);" onclick="triggerSetBonusMatches()">
                     <span>🎁 主委加碼</span>
-                    <span id="modalBonusMatchText" style="font-size:0.85rem; color:#8A6D00; font-weight:900;"></span>
+                    <span id="modalBonusMatchText" style="font-size:0.85rem; color:var(--warn-text); font-weight:900;"></span>
                 </button>
-                <button type="button" class="size-option-btn" style="background:#EEF6FF; border-color:#BFDBFE; color:#1E40AF;" onclick="triggerSetEncoreMatches()">
+                <button type="button" class="size-option-btn" style="background:var(--poke-blue-light); border-color:var(--poke-blue-border); color:var(--poke-blue-strong);" onclick="triggerSetEncoreMatches()">
                     <span>🎤 安可</span>
-                    <span id="modalEncoreMatchText" style="font-size:0.85rem; color:#1E40AF; font-weight:900;"></span>
+                    <span id="modalEncoreMatchText" style="font-size:0.85rem; color:var(--poke-blue-strong); font-weight:900;"></span>
                 </button>
-                <button type="button" class="size-option-btn" style="background:#ECFDF5; border-color:#A7F3D0; color:#047857;" onclick="triggerSetBeavoMatches()">
+                <button type="button" class="size-option-btn" style="background:var(--ok-bg); border-color:var(--ok-border); color:var(--ok-text);" onclick="triggerSetBeavoMatches()">
                     <span>👏 Bravo!!!</span>
-                    <span id="modalBeavoMatchText" style="font-size:0.85rem; color:#047857; font-weight:900;"></span>
+                    <span id="modalBeavoMatchText" style="font-size:0.85rem; color:var(--ok-text); font-weight:900;"></span>
                 </button>
             </div>
             <div style="margin-top: 16px; display: flex; gap: 8px;">
@@ -1217,7 +1518,7 @@
                 <h3 id="matchInputModalTitle">🎯 設定本次場次</h3>
                 <button type="button" class="modal-close" onclick="closeMatchInputModal()">✖</button>
             </div>
-            <div id="matchInputModalSubtext" style="font-size: 0.9rem; color: #475569; font-weight: 800; margin-bottom: 14px; white-space: pre-line;">
+            <div id="matchInputModalSubtext" style="font-size: 0.9rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px; white-space: pre-line;">
                 請輸入場次數量：
             </div>
             <div class="input-group">
@@ -1238,7 +1539,7 @@
                 <h3>🗂 活動開放管理</h3>
                 <button type="button" class="modal-close" onclick="closeEventAdminModal()">✖</button>
             </div>
-            <p style="font-size:0.84rem;color:#6B7280;margin:0 0 12px 0;line-height:1.6;">
+            <p style="font-size:0.84rem;color:var(--text-sub);margin:0 0 12px 0;line-height:1.6;">
                 填日期、勾基本隊員，按「建立活動」就開放報名。<br>
                 其他人登入後就能看到，並用暱稱自己報名。
             </p>
@@ -1258,7 +1559,7 @@
                         <option value="">— 從常用餐廳選擇 —</option>
                     </select>
                     <input type="text" id="newEventRestaurant" placeholder="或直接輸入餐廳名稱">
-                    <p style="font-size:0.72rem;color:#9CA3AF;margin:6px 0 0 0;line-height:1.5;">
+                    <p style="font-size:0.72rem;color:var(--text-faint);margin:6px 0 0 0;line-height:1.5;">
                         📌 為針選餐廳。排序：針選 → 最近去過 → 名稱。直接輸入可新增。
                     </p>
                 </div>
@@ -1269,7 +1570,7 @@
                 <div class="input-group" style="margin-bottom:10px;">
                     <label>⏳ 報名截止（必填・到時間自動抽籤）</label>
                     <input type="datetime-local" id="newEventDrawDeadline">
-                    <p style="font-size:0.72rem;color:#9CA3AF;margin:6px 0 0 0;line-height:1.5;">
+                    <p style="font-size:0.72rem;color:var(--text-faint);margin:6px 0 0 0;line-height:1.5;">
                         截止前：大家都可以自由報名、自行取消、隨時改回來。<br>
                         截止後：名單鎖定，系統自動抽籤完成配對。<br>
                         建議設在活動前一天晚上。
@@ -1293,12 +1594,12 @@
                 </button>
             </div>
 
-            <div id="eventAdminListTitle" style="font-size:0.82rem;font-weight:800;color:#374151;margin:18px 0 8px;">已開放的活動</div>
+            <div id="eventAdminListTitle" style="font-size:0.82rem;font-weight:800;color:var(--text-mid);margin:18px 0 8px;">已開放的活動</div>
             <div id="eventAdminList"><div class="empty-text">載入中...</div></div>
             </div>
 
             <div id="drawPane">
-                <div style="font-size:0.82rem;font-weight:800;color:#374151;margin:18px 0 8px;">🔴 抽籤作業</div>
+                <div style="font-size:0.82rem;font-weight:800;color:var(--text-mid);margin:18px 0 8px;">🔴 抽籤作業</div>
             <div style="height:0;"></div>
 
     <div class="box draw-in-modal" id="drawBox" data-perm="draw">
@@ -1307,7 +1608,7 @@
             <select id="drawEventSelect" onchange="onDrawEventSelectChange()">
                 <option value="">尚無開放的活動</option>
             </select>
-            <div id="drawEventMeta" style="font-size:0.78rem;color:#64748B;margin-top:6px;line-height:1.6;"></div>
+            <div id="drawEventMeta" style="font-size:0.78rem;color:var(--text-sub);margin-top:6px;line-height:1.6;"></div>
             <input type="hidden" id="eventDate">
             <input type="hidden" id="eventTime" value="14:00">
         </div>
@@ -1333,8 +1634,8 @@
         </div>
 
         <div class="draw-mode-row" id="drawModeRow" data-perm="admin" style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
-            <span style="font-size:0.82rem;font-weight:800;color:#475569;">⏳ 截止前手動調整 ・ 截止後自動抽籤</span>
-            <span id="drawModeHint" style="font-size:0.74rem;color:#94A3B8;"></span>
+            <span style="font-size:0.82rem;font-weight:800;color:var(--text-mid);">⏳ 截止前手動調整 ・ 截止後自動抽籤</span>
+            <span id="drawModeHint" style="font-size:0.74rem;color:var(--text-faint);"></span>
         </div>
     </div>
 
@@ -1362,7 +1663,7 @@
                 <h3>👤 成員權限管理</h3>
                 <button type="button" class="modal-close" onclick="closePermissionModal()">✖</button>
             </div>
-            <p style="font-size:0.84rem;color:#6B7280;margin:0 0 12px 0;line-height:1.6;">
+            <p style="font-size:0.84rem;color:var(--text-sub);margin:0 0 12px 0;line-height:1.6;">
                 勾選要開放給該成員的功能。他登入後只會看到被勾選的區塊。<br>
                 抽籤（🎲）勾起來，該成員就能自己按擲球配對。
             </p>
@@ -1377,7 +1678,7 @@
                 <h3>🏷️ 暱稱對應專區</h3>
                 <button type="button" class="modal-close" onclick="closeNicknameMapModal()">✖</button>
             </div>
-            <p style="font-size:0.84rem;color:#6B7280;margin:0 0 12px 0;line-height:1.6;">
+            <p style="font-size:0.84rem;color:var(--text-sub);margin:0 0 12px 0;line-height:1.6;">
                 這裡列出所有登入過的 Google 帳號。<br>
                 直接輸入他們在群組裡的名字即可完成對應；留空則沿用 Google 名稱。
             </p>
@@ -1391,7 +1692,7 @@
             <div class="modal-header">
                 <h3>🏷️ 選擇你的暱稱</h3>
             </div>
-            <p style="font-size:0.86rem;color:#6B7280;margin:0 0 14px 0;line-height:1.6;">
+            <p style="font-size:0.86rem;color:var(--text-sub);margin:0 0 14px 0;line-height:1.6;">
                 請選擇你在群組裡使用的名字。<br>
                 報名、抽籤、評價都會顯示這個暱稱。
             </p>
@@ -1409,10 +1710,10 @@
                 <button type="button" class="action-btn btn-primary" style="flex:1;" onclick="confirmNickname()">✅ 確定</button>
             </div>
             <div style="display:flex;gap:8px;margin-top:10px;">
-                <button type="button" class="action-btn" style="flex:1;background:#F1F5F9;color:#334155;border:1.5px solid #CBD5E1;" onclick="closeNicknameGate()">稍後再選</button>
-                <button type="button" class="action-btn" style="flex:1;background:#FEF2F2;color:#B91C1C;border:1.5px solid #FCA5A5;" onclick="logoutForNickname()">登入錯帳號？重登</button>
+                <button type="button" class="action-btn" style="flex:1;background:var(--surface-3);color:var(--text-mid);border:1.5px solid var(--border-soft);" onclick="closeNicknameGate()">稍後再選</button>
+                <button type="button" class="action-btn" style="flex:1;background:var(--danger-bg);color:var(--danger-text);border:1.5px solid var(--danger-border);" onclick="logoutForNickname()">登入錯帳號？重登</button>
             </div>
-            <p style="font-size:0.74rem;color:#9CA3AF;margin:12px 0 0 0;text-align:center;line-height:1.6;">
+            <p style="font-size:0.74rem;color:var(--text-faint);margin:12px 0 0 0;text-align:center;line-height:1.6;">
                 同一個暱稱只能綁定一個 Google 帳號<br>
                 選錯了嗎？關閉後可在右上角「更改暱稱」重新選
             </p>
@@ -1446,7 +1747,7 @@
                 <div class="total-matches-count" id="modalTotalMatches">0</div>
             </div>
 
-            <div style="font-size: 0.88rem; color: #475569; font-weight: 800; margin-bottom: 14px; background: #F8FAFC; padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid #E2E8F0;">
+            <div style="font-size: 0.88rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px; background: var(--surface-2); padding: 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-line);">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                     <label for="dailyIncrementInput" style="margin:0;">✨ 每日跨日全體場次池自動增加數：</label>
                     <span id="lastAutoIncText" style="color:var(--poke-purple); font-size:0.8rem;">跨日檢查中...</span>
@@ -1454,7 +1755,7 @@
                 <div style="display:flex; align-items:center; gap:8px;">
                     <span style="font-weight:900; color:var(--poke-purple); font-size:1.15rem;">+</span>
                     <input type="number" id="dailyIncrementInput" min="0" style="width:100px; text-align:center; font-weight:900; font-size:1.05rem; min-height:42px;" placeholder="3">
-                    <span style="font-size:0.88rem; color:#64748B;">場 / 天 (每池)</span>
+                    <span style="font-size:0.88rem; color:var(--text-sub);">場 / 天 (每池)</span>
                 </div>
             </div>
 
@@ -1475,7 +1776,7 @@
                 <h3 id="selectPoolModalTitle">🎯 選擇要扣除場次池</h3>
                 <button type="button" class="modal-close" onclick="closeSelectPoolModal()">✖</button>
             </div>
-            <p id="selectPoolModalSubtext" style="font-size:0.9rem; font-weight:800; color:#475569; margin-top:0; white-space: pre-line;">請選擇扣除此場次扣量的場次池：</p>
+            <p id="selectPoolModalSubtext" style="font-size:0.9rem; font-weight:800; color:var(--text-mid); margin-top:0; white-space: pre-line;">請選擇扣除此場次扣量的場次池：</p>
             <div id="selectPoolModalList" class="size-option-list"></div>
             <div class="btn-action" style="margin-top: 14px;">
                 <button type="button" class="action-btn btn-secondary" onclick="closeSelectPoolModal()">取消</button>
@@ -1490,7 +1791,7 @@
                 <h3>✏️ 修改歷史紀錄場次</h3>
                 <button type="button" class="modal-close" onclick="closeEditHistoryMatchModal()">✖</button>
             </div>
-            <div style="font-size: 0.9rem; color: #475569; font-weight: 800; margin-bottom: 14px;">
+            <div style="font-size: 0.9rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px;">
                 請輸入該場次新的場次數字：
             </div>
             <div class="input-group">
@@ -1514,7 +1815,7 @@
                 <label>➕ 新增預設登場訓練家</label>
                 <div class="input-with-btn">
                     <input type="text" id="newTrainerInput" placeholder="輸入訓練家姓名...">
-                    <button type="button" class="btn-paste" style="background:var(--poke-yellow); color:#1E293B; border-color:#D4A000;" onclick="addNewTrainerPreset()">新增</button>
+                    <button type="button" class="btn-paste" style="background:var(--poke-yellow); color:var(--text-strong); border-color:var(--warn-border);" onclick="addNewTrainerPreset()">新增</button>
                 </div>
             </div>
             <label style="margin-top:14px;">目前預設訓練家名單：</label>
@@ -1574,11 +1875,11 @@
                     <input type="text" id="editPresetRestaurant" placeholder="輸入餐廳名稱或 Google Map 連結..." oninput="filterEditPresetRestaurants()">
                     <button type="button" class="btn-paste" onclick="pasteClipboardEditPreset()">📋 貼上</button>
                 </div>
-                <label style="font-size: 0.82rem; color: #64748B; margin-top: 4px; margin-bottom: 4px;">歷史常用餐廳列表（點擊快速帶入）：</label>
+                <label style="font-size: 0.82rem; color: var(--text-sub); margin-top: 4px; margin-bottom: 4px;">歷史常用餐廳列表（點擊快速帶入）：</label>
                 <div id="editPresetRestaurantList" class="modal-rest-list" style="max-height: 150px; margin-bottom: 10px;"></div>
 
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 0.88rem; font-weight: 800; color: #475569; white-space: nowrap;">⏰ 用餐時間：</span>
+                    <span style="font-size: 0.88rem; font-weight: 800; color: var(--text-mid); white-space: nowrap;">⏰ 用餐時間：</span>
                     <input type="time" id="editPresetMealTime" style="flex: 1;">
                 </div>
             </div>
@@ -1694,7 +1995,7 @@
                 <label>➕ 新增人員至對戰</label>
                 <div class="input-with-btn">
                     <input type="text" id="editModalNewPlayerName" placeholder="輸入人員姓名...">
-                    <button type="button" class="btn-paste" style="background:var(--poke-yellow); color:#1E293B; border-color:#D4A000;" onclick="addPlayerToModal()">加入</button>
+                    <button type="button" class="btn-paste" style="background:var(--poke-yellow); color:var(--text-strong); border-color:var(--warn-border);" onclick="addPlayerToModal()">加入</button>
                 </div>
             </div>
 
@@ -1908,7 +2209,7 @@
         /* 這些狀態必須在 auth 事件之前宣告（auth 回呼可能提早觸發） */
         const memberState = { members: null, ready: false };
         const eventState = { open: null };
-        const settingsState = { drawMode: 'manual', ready: false };
+        const settingsState = { drawMode: 'manual', theme: 'classic', ready: false };
         const regState = { events: null, myEventKey: null };
 
         function renderAuthBar() {
@@ -1938,7 +2239,7 @@
             const name = u.displayName || (u.email ? u.email.split('@')[0] : '使用者');
             const photo = u.photoURL
                 ? `<img class="auth-avatar" src="${escapeHtml(u.photoURL)}" alt="">`
-                : `<span class="auth-avatar" style="background:#E5E7EB;display:inline-block;"></span>`;
+                : `<span class="auth-avatar" style="background:var(--border-soft);display:inline-block;"></span>`;
             const badge = authState.isAdmin
                 ? '<span class="auth-badge">管理員</span>'
                 : '<span class="auth-badge member">成員</span>';
@@ -2022,12 +2323,12 @@
 
         /* 後台總覽卡片：逐項依權限過濾 */
         const MY_ADMIN_ITEMS = [
-            { perm: 'activity', icon: '📅', label: '活動建立', color: '#0369A1', bg: '#E0F2FE', fn: 'openEventAdminModal' },
-            { perm: 'draw', icon: '🎲', label: '抽籤配對', color: '#C2410C', bg: '#FFF7ED', fn: 'openEventAdminModal' },
-            { perm: 'nickname', icon: '🏷️', label: '暱稱對應', color: '#BE185D', bg: '#FDF2F8', fn: 'openNicknameMapModal' },
-            { perm: 'rookie', icon: '🔰', label: '新手保護期', color: '#047857', bg: '#ECFDF5', fn: 'openRookieProtectionModal' },
-            { perm: 'vehicle', icon: '🚗', label: '車輛管理', color: '#2A75BB', bg: '#EEF6FF', fn: 'openVehicleManagementModal' },
-            { perm: 'pool', icon: '🎯', label: '對戰場次管理', color: '#8B5CF6', bg: '#FAF5FF', fn: 'openPoolManagementModal' }
+            { perm: 'activity', icon: '📅', label: '活動建立', color: 'var(--poke-blue)', bg: 'var(--poke-blue-light)', fn: 'openEventAdminModal' },
+            { perm: 'draw', icon: '🎲', label: '抽籤配對', color: 'var(--orange-text)', bg: 'var(--orange-bg)', fn: 'openEventAdminModal' },
+            { perm: 'nickname', icon: '🏷️', label: '暱稱對應', color: 'var(--pink-text)', bg: 'var(--pink-bg)', fn: 'openNicknameMapModal' },
+            { perm: 'rookie', icon: '🔰', label: '新手保護期', color: 'var(--ok-text)', bg: 'var(--ok-bg)', fn: 'openRookieProtectionModal' },
+            { perm: 'vehicle', icon: '🚗', label: '車輛管理', color: 'var(--poke-blue)', bg: 'var(--poke-blue-light)', fn: 'openVehicleManagementModal' },
+            { perm: 'pool', icon: '🎯', label: '對戰場次管理', color: 'var(--poke-purple)', bg: 'var(--poke-purple-light)', fn: 'openPoolManagementModal' }
         ];
 
         function renderMyAdminBox() {
@@ -2295,11 +2596,89 @@
             maybeAutoDraw(prev);
         });
 
+        /* ==================== 版面風格（十種主題） ==================== */
+        const THEMES = [
+          { id:'classic', name:'經典白熊', desc:'原本的清爽配色', sw:['#FF4757','#FFCB05','#2A75BB','#F8FAFC','#0F172A'] },
+          { id:'neon',    name:'深夜霓虹', desc:'電光藍紫，適合夜貓', sw:['#FF3D71','#4DA3FF','#A78BFA','#0B1020','#151B30'] },
+          { id:'matcha',  name:'抹茶和風', desc:'柔和綠意，溫潤沉靜', sw:['#7BA05B','#D9B96E','#6D8B74','#F4F7EF','#22301F'] },
+          { id:'retro',   name:'昭和復古', desc:'暖紙質感，方角設計', sw:['#C1442E','#E0A32E','#2F6B7A','#F3E9D2','#3B2A1A'] },
+          { id:'ocean',   name:'海洋微光', desc:'乾淨水藍，通透舒適', sw:['#0E9AA7','#1E6F9F','#FFC94D','#EAF6F8','#0C2F3A'] },
+          { id:'sakura',  name:'櫻花物語', desc:'粉嫩浪漫，圓潤柔和', sw:['#E56A97','#B47BD6','#F7C948','#FDF4F6','#3A2430'] },
+          { id:'mono',    name:'極簡黑白', desc:'零裝飾，純粹俐落', sw:['#111111','#444444','#8A8A8A','#FAFAFA','#111111'] },
+          { id:'esports', name:'電子競技', desc:'高對比霓虹，硬派', sw:['#FF2E63','#00E5FF','#B14BFF','#12121C','#1B1B2B'] },
+          { id:'milktea', name:'暖陽奶茶', desc:'大地色系，放鬆耐看', sw:['#C08457','#E3B04B','#A987A0','#FBF6F0','#3D2E22'] },
+          { id:'forest',  name:'森林炭黑', desc:'深綠沉穩，護眼', sw:['#5FD08A','#6FB6D9','#E3C878','#0F1A15','#17251D'] },
+          { id:'mist',    name:'微光柔霧', desc:'霧面玻璃感，柔和', sw:['#6B7BF7','#9B7BF0','#F4C95D','#F2F4F8','#1B2436'] }
+        ];
+        const THEME_KEY = 'theme';
+
+        function applyTheme(id) {
+            const valid = THEMES.some(t => t.id === id) ? id : 'classic';
+            document.documentElement.setAttribute('data-theme', valid);
+            try { localStorage.setItem('bw-theme', valid); } catch(e) {}
+            return valid;
+        }
+
+        function paintThemeGrid(current) {
+            const grid = document.getElementById('themeGrid');
+            if (!grid) return;
+            grid.innerHTML = THEMES.map(t => `
+                <button type="button" class="theme-card${t.id===current?' on':''}" onclick="pickTheme('${t.id}')">
+                    <div class="theme-swatch">${t.sw.map(c=>`<span style="background:${c}"></span>`).join('')}</div>
+                    <div class="theme-meta">
+                        <div class="theme-name">${escapeHtml(t.name)}${t.id===current?'<span class="theme-tick">✓</span>':''}</div>
+                        <div class="theme-desc">${escapeHtml(t.desc)}</div>
+                    </div>
+                </button>`).join('');
+        }
+
+        window.openThemeModal = function() {
+            if (!authState.isAdmin) { showToast('只有總管理員可以更換版面'); return; }
+            paintThemeGrid(settingsState.theme || 'classic');
+            document.getElementById('themeModal').style.display = 'flex';
+        };
+        window.closeThemeModal = function() {
+            document.getElementById('themeModal').style.display = 'none';
+        };
+        window.pickTheme = function(id) {
+            if (!authState.isAdmin) { showToast('只有總管理員可以更換版面'); return; }
+            settingsState.theme = applyTheme(id);
+            paintThemeGrid(settingsState.theme);
+            saveTheme(settingsState.theme);
+        };
+        window.resetTheme = function() {
+            if (!authState.isAdmin) return;
+            settingsState.theme = applyTheme('classic');
+            paintThemeGrid('classic');
+            saveTheme('classic');
+        };
+
+        async function saveTheme(id) {
+            if (!settingsState.ready) { showToast('設定尚未載入，請稍後再試'); return; }
+            try {
+                await set(ref(db, 'settings/' + THEME_KEY), id);
+                showToast('版面已切換 ✓');
+            } catch (e) {
+                console.error(e);
+                showToast('儲存失敗：' + (e.message || e));
+            }
+        }
+
+        /* 啟動時先套用本機記住的樣式，避免閃爍 */
+        (function initTheme() {
+            let local = null;
+            try { local = localStorage.getItem('bw-theme'); } catch(e) {}
+            applyTheme(local || 'classic');
+        })();
+
         onValue(DB_REFS.settings, (snap) => {
             const v = snap.val() || {};
             settingsState.drawMode = v.drawMode === 'auto' ? 'auto' : 'manual';
+            settingsState.theme = applyTheme(v.theme || 'classic');
             settingsState.ready = true;
             renderDrawModeUI();
+            const grid = document.getElementById('themeGrid');
+            if (grid) paintThemeGrid(settingsState.theme);
         });
 
         function fmtDeadline(ms) {
@@ -2379,7 +2758,7 @@
                 ...base.map(n => `<span class="roster-chip base">${escapeHtml(n)}</span>`),
                 ...regs.map(n => `<span class="roster-chip reg">${escapeHtml(n)}</span>`)
             ].join('');
-            box.innerHTML = chips || '<span style="font-size:0.78rem;color:#94A3B8;">這場還沒有人</span>';
+            box.innerHTML = chips || '<span style="font-size:0.78rem;color:var(--text-faint);">這場還沒有人</span>';
         }
 
         function renderDrawEventOptions() {
@@ -2414,16 +2793,16 @@
                         <span class="reg-event-date">${escapeHtml(fmtEventKey(ev.key))}</span>
                         <span class="signup-count">${regs.length} 人</span>
                     </div>
-                    <div style="font-size:0.8rem;color:#6B7280;margin-top:6px;">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
+                    <div style="font-size:0.8rem;color:var(--text-sub);margin-top:6px;">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
                     ${ev.drawDeadline
-                        ? `<div style="font-size:0.76rem;color:#C2410C;margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
-                        : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:#B91C1C;font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
+                        ? `<div style="font-size:0.76rem;color:var(--orange-text);margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
+                        : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:var(--danger-text);font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
                     }
-                    <div style="font-size:0.78rem;color:#374151;margin-top:6px;line-height:1.6;">${names}</div>
+                    <div style="font-size:0.78rem;color:var(--text-mid);margin-top:6px;line-height:1.6;">${names}</div>
                     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
                         <button class="signup-btn signup-btn-admin" style="padding:5px 12px;font-size:0.78rem;" onclick="loadEventRoster('${escapeJsStr(ev.key)}')">帶入抽籤</button>
                         <button class="reg-del" onclick="closeEventSignup('${escapeJsStr(ev.key)}')">關閉報名</button>
-                        <button class="reg-del" style="background:#FEF2F2;color:#B91C1C;border-color:#FCA5A5;" onclick="closeEventSignupAndClear('${escapeJsStr(ev.key)}')">關閉並清空報名</button>
+                        <button class="reg-del" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);" onclick="closeEventSignupAndClear('${escapeJsStr(ev.key)}')">關閉並清空報名</button>
                     </div>
                 </div>`;
             }).join('');
@@ -2537,7 +2916,7 @@
                 return `<div class="perm-row">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                         <div style="min-width:0;flex:1;">
-                            <div class="perm-who">${escapeHtml(who)}${isMe ? ' <span style="font-size:0.7rem;color:#0369A1;">（你）</span>' : ''}</div>
+                            <div class="perm-who">${escapeHtml(who)}${isMe ? ' <span style="font-size:0.7rem;color:var(--poke-blue);">（你）</span>' : ''}</div>
                             <div class="perm-mail">${escapeHtml(m.email || '')}</div>
                         </div>
                         <button type="button" class="btn-danger" style="padding:4px 10px;font-size:0.72rem;white-space:nowrap;flex:none;" onclick="removeMemberAccount('${escapeJsStr(uid)}')">🗑 刪除</button>
@@ -3051,7 +3430,7 @@
             const dlText = deadlineText(key);
             let actions = '';
             if (locked) {
-                actions = `<div class="signup-empty" style="color:#B91C1C;font-weight:700;">🔒 報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}，名單已鎖定</div>`;
+                actions = `<div class="signup-empty" style="color:var(--danger-text);font-weight:700;">🔒 報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}，名單已鎖定</div>`;
             } else if (!authState.user) {
                 actions = `<button class="signup-btn signup-btn-join" onclick="signInWithGoogle()">用 Google 登入後報名</button>`;
             } else if (mine) {
@@ -3064,7 +3443,7 @@
             const nick = myNickname();
             const mapped = nicknameIsMapped();
             const meLine = nick
-                ? `<span class="signup-meta">你是：<b style="color:var(--poke-red);">${escapeHtml(nick)}</b>${mapped ? '' : '<span style="color:#9CA3AF;font-size:0.72rem;">（管理員尚未對應暱稱）</span>'}</span>`
+                ? `<span class="signup-meta">你是：<b style="color:var(--poke-red);">${escapeHtml(nick)}</b>${mapped ? '' : '<span style="color:var(--text-faint);font-size:0.72rem;">（管理員尚未對應暱稱）</span>'}</span>`
                 : '';
 
             const deadlineBox = dlText
@@ -3210,7 +3589,7 @@
                         <span class="reg-event-date">${escapeHtml(fmtEventKey(k))}</span>
                         <span class="signup-count">${list.length} 人</span>
                     </div>
-                    <div style="font-size:0.78rem;color:#9CA3AF;margin-top:4px;">${escapeHtml(k)}</div>
+                    <div style="font-size:0.78rem;color:var(--text-faint);margin-top:4px;">${escapeHtml(k)}</div>
                     ${rows}
                 </div>`;
             }).join('');
@@ -4102,7 +4481,7 @@
             } else {
                 state.editingRookieData.forEach((grp, gIdx) => {
                     const groupCard = document.createElement('div');
-                    groupCard.style.cssText = 'background:#F8FAFC; border:1.5px solid #A7F3D0; border-radius:var(--radius-sm); padding:10px; margin-bottom:10px;';
+                    groupCard.style.cssText = 'background:#F8FAFC; border:1.5px solid var(--ok-border); border-radius:var(--radius-sm); padding:10px; margin-bottom:10px;';
 
                     const groupHeader = document.createElement('div');
                     groupHeader.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;';
@@ -4128,7 +4507,7 @@
         function createRookieDraggableTag(name, groupIdx, pIdx) {
             const tag = document.createElement('div');
             tag.className = 'draggable-player';
-            tag.style.cssText = 'background:#ECFDF5; border-color:#059669; color:#047857;';
+            tag.style.cssText = 'background:var(--ok-bg); border-color:#059669; color:var(--ok-text);';
             tag.draggable = true;
             tag.innerText = name;
 
@@ -4707,7 +5086,7 @@
 
         function renderCurrentResult(round) {
             const calUrl = generateGoogleCalendarUrl(round);
-            let calBtn = calUrl ? `<a href="${calUrl}" target="_blank" style="margin-left:8px; font-size:0.75rem; background:#FFFFFF; color:var(--poke-blue); padding:2px 6px; border-radius:6px; text-decoration:none; border:1px solid #B3D0FF;">📅 行事曆</a>` : '';
+            let calBtn = calUrl ? `<a href="${calUrl}" target="_blank" style="margin-left:8px; font-size:0.75rem; background:var(--card-bg); color:var(--poke-blue); padding:2px 6px; border-radius:6px; text-decoration:none; border:1px solid var(--poke-blue-border);">📅 行事曆</a>` : '';
             let html = `<div class="pop-in">`;
             html += `<div class="result-item result-date-row" style="background:var(--poke-blue-light); color:var(--poke-blue); font-weight:900; display:flex; justify-content:space-between; align-items:center;"><div>📅 活動日期：${formatDateWithDay(round.eventDate)}</div>${calBtn}</div>`;
             html += formatRestaurantHTML(round);
@@ -5073,7 +5452,7 @@
                 const reviewsArr = Object.values(reviews).filter(r => !r.isModerated);
                 const isPinned = state.pinnedRestaurants.includes(name);
                 const pinMark = isPinned ? '📌 ' : '📍 ';
-                const lastDate = lastUsedMap[name] ? `<span style="font-size:0.75rem; color:#64748B; font-weight:700; margin-left:4px;">(${lastUsedMap[name]})</span>` : '';
+                const lastDate = lastUsedMap[name] ? `<span style="font-size:0.75rem; color:var(--text-sub); font-weight:700; margin-left:4px;">(${lastUsedMap[name]})</span>` : '';
 
                 let ratingBadge = '';
                 if (reviewsArr.length > 0) {
@@ -5150,7 +5529,7 @@
 
             if (badgeEl) badgeEl.innerText = `車輛: ${calculateVehicleCount(target)}`;
             const calUrl = generateGoogleCalendarUrl(target);
-            let calBtn = calUrl ? `<a href="${calUrl}" target="_blank" style="margin-left:8px; font-size:0.75rem; background:#FFFFFF; color:var(--poke-blue); padding:2px 6px; border-radius:6px; text-decoration:none; border:1px solid #B3D0FF;">📅 行事曆</a>` : '';
+            let calBtn = calUrl ? `<a href="${calUrl}" target="_blank" style="margin-left:8px; font-size:0.75rem; background:var(--card-bg); color:var(--poke-blue); padding:2px 6px; border-radius:6px; text-decoration:none; border:1px solid var(--poke-blue-border);">📅 行事曆</a>` : '';
 
             let html = `<div class="pop-in">`;
             html += `<div class="result-item result-date-row" style="background:var(--poke-blue-light); color:var(--poke-blue); font-weight:900; display:flex; justify-content:space-between; align-items:center;"><div>📅 活動日期：${formatDateWithDay(target.eventDate)}</div>${calBtn}</div>`;
@@ -5207,7 +5586,7 @@
                         <div class="history-date-title">
                             <span>📅 ${formatDateWithDay(round.eventDate)}</span>
                             ${matchBadgeHtml}
-                            <a href="${generateGoogleCalendarUrl(round)}" target="_blank" style="font-size:0.75rem; background:var(--poke-blue-light); color:var(--poke-blue); padding:2px 6px; border-radius:6px; text-decoration:none; border:1px solid #B3D0FF;">🗓️ 行事曆</a>
+                            <a href="${generateGoogleCalendarUrl(round)}" target="_blank" style="font-size:0.75rem; background:var(--poke-blue-light); color:var(--poke-blue); padding:2px 6px; border-radius:6px; text-decoration:none; border:1px solid var(--poke-blue-border);">🗓️ 行事曆</a>
                         </div>
                         <div class="action-group">
                             <button type="button" class="btn-edit" onclick="openEditModal(${originalIndex})">✏️ 編輯</button>
@@ -5562,7 +5941,7 @@
             (state.editingModalData.teams || []).forEach((team, tIdx) => {
                 const groupDiv = document.createElement('div');
                 groupDiv.style.marginBottom = '8px';
-                groupDiv.innerHTML = `<div style="font-size:0.85rem; font-weight:800; color:#475569;">第 ${tIdx + 1} 組</div>`;
+                groupDiv.innerHTML = `<div style="font-size:0.85rem; font-weight:800; color:var(--text-mid);">第 ${tIdx + 1} 組</div>`;
                 const dropZone = document.createElement('div');
                 dropZone.className = 'drop-zone';
                 dropZone.dataset.teamIndex = tIdx;
@@ -5792,7 +6171,7 @@
                     scoreText = `★ ${(total / reviewsArr.length).toFixed(1)} (${reviewsArr.length})`;
                 }
                 const escapedName = escapeJsStr(name);
-                ratingBtn = `<button type="button" class="btn-edit" style="background:#FFF7D6; border-color:#FDE68A; color:#B45309; padding:2px 8px; font-size:0.78rem; min-height:28px;" onclick="openRestaurantReviewModal('${escapedName}', event)">${scoreText}</button>`;
+                ratingBtn = `<button type="button" class="btn-edit" style="background:var(--warn-bg); border-color:var(--warn-border); color:var(--warn-text); padding:2px 8px; font-size:0.78rem; min-height:28px;" onclick="openRestaurantReviewModal('${escapedName}', event)">${scoreText}</button>`;
             }
 
             let editBtnHtml = originalIndex !== null ? `<button type="button" class="btn-edit" style="margin-left:6px; padding:2px 8px; font-size:0.78rem; min-height:28px;" onclick="editRestaurantByIndex(${originalIndex})">✏️ 編輯餐廳</button>` : '';
@@ -5889,7 +6268,7 @@
                 const reviewsArr = Object.values(reviews).filter(r => !r.isModerated);
                 const isPinned = state.pinnedRestaurants.includes(name);
                 const pinMark = isPinned ? '📌 ' : '📍 ';
-                const lastDate = lastUsedMap[name] ? `<span style="font-size:0.75rem; color:#64748B; font-weight:700; margin-left:4px;">(${lastUsedMap[name]})</span>` : '';
+                const lastDate = lastUsedMap[name] ? `<span style="font-size:0.75rem; color:var(--text-sub); font-weight:700; margin-left:4px;">(${lastUsedMap[name]})</span>` : '';
 
                 let ratingBadge = '';
                 if (reviewsArr.length > 0) {
@@ -5951,13 +6330,13 @@
             const el = document.getElementById('reviewAuthorDisplay');
             if (!el) return;
             if (!authState.user) {
-                el.innerHTML = '<span style="color:#94A3B8;">尚未登入</span>';
+                el.innerHTML = '<span style="color:var(--text-faint);">尚未登入</span>';
                 return;
             }
             const nick = myNickname() || '匿名';
             const mapped = nicknameIsMapped();
             el.innerHTML = `<b style="color:var(--poke-red);">${escapeHtml(nick)}</b>`
-                + (mapped ? '' : '<span style="color:#9CA3AF;font-size:0.72rem;">（管理員尚未對應暱稱）</span>');
+                + (mapped ? '' : '<span style="color:var(--text-faint);font-size:0.72rem;">（管理員尚未對應暱稱）</span>');
             const btn = document.getElementById('reviewLoginBtn');
             if (btn) btn.style.display = 'none';
         }
@@ -6127,7 +6506,7 @@
                 const dateStr = rev.timestamp ? new Date(rev.timestamp).toLocaleString('zh-TW', { hour12: false }) : '';
                 const isMod = !!rev.isModerated;
                 const displayComment = isMod && !state.isReviewAdminMode
-                    ? '<span style="color:#DC2626; font-style:italic;">🚫 此留言已被管理員隱藏</span>'
+                    ? '<span style="color:var(--danger); font-style:italic;">🚫 此留言已被管理員隱藏</span>'
                     : escapeHtml(rev.comment || '（僅給予星級評分）');
 
                 const mine = isMyReview(rev);
@@ -6156,7 +6535,7 @@
                     <div class="review-content">${displayComment}</div>
                     <div class="review-date">
                         <span>${dateStr}</span>
-                        ${isMod ? '<span style="color:#DC2626; font-weight:800;">[已隱藏]</span>' : ''}
+                        ${isMod ? '<span style="color:var(--danger); font-weight:800;">[已隱藏]</span>' : ''}
                     </div>
                     ${adminBar}${selfBar}
                 </div>`;
