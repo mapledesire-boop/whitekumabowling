@@ -2766,7 +2766,7 @@
             const nowMs = Date.now();
             const pending = Object.keys(now).filter(key => {
                 const ev = now[key] || {};
-                const already = (state.historyRounds || []).some(r => r.eventDate === key);
+                const already = hasDrawResultFor(key);
                 if (already) return false;
                 const dl = Number(ev.drawDeadline || 0);
                 return dl > 0 && nowMs >= dl;            // 只有設了截止日且已到才抽
@@ -2800,6 +2800,7 @@
             const pairingRes = drawPairingAlgorithm(players, evSize, key);
             const newRound = {
                 eventDate: key,
+                sourceOpenedAt: Number(ev.openedAt || 0),
                 restaurantName: ev.restaurant || '',
                 mapUrl: '',
                 mealTime: ev.mealTime || '',
@@ -2812,7 +2813,14 @@
             };
             state.currentSessionResult = newRound;
             renderCurrentResult(newRound);
-            saveHistoryWithLimit([...(state.historyRounds || []), newRound]);
+            /* 同一天若已有「舊版紀錄」（沒有 sourceOpenedAt），視為同一場次，直接取代，
+               避免重開活動後又疊一筆重複的日期。 */
+            const rounds = [...(state.historyRounds || [])];
+            const legacyIdx = rounds.findIndex(r =>
+                r.eventDate === key && !Number(r.sourceOpenedAt || 0));
+            if (legacyIdx >= 0) rounds[legacyIdx] = { ...rounds[legacyIdx], ...newRound };
+            else rounds.push(newRound);
+            saveHistoryWithLimit(rounds);
             showToast(`🤖 已自動完成 ${fmtEventKey(key)} 抽籤`);
         }
 
@@ -3378,8 +3386,22 @@
             if (!key) return false;
             const dl = eventDeadlineMs(key);
             if (dl > 0 && Date.now() >= dl) return true;
-            const hasResult = (state.historyRounds || []).some(r => r.eventDate === key);
-            return hasResult;
+            return hasDrawResultFor(key);
+        }
+
+        /* 這場活動是否已抽出結果
+           關鍵：不能只比日期字串！同一日期可以重複開活動、重複抽籤。
+           有 sourceOpenedAt 的紀錄才算這「這一次」的抽籤結果。 */
+        function hasDrawResultFor(key) {
+            const ev = (eventState.open || {})[key] || {};
+            const openedAt = Number(ev.openedAt || 0);
+            const rounds = state.historyRounds || [];
+            if (openedAt > 0) {
+                // 新版流程：只認同一場（openedAt 相同）抽出的結果
+                return rounds.some(r => Number(r.sourceOpenedAt || 0) === openedAt);
+            }
+            // 舊資料沒有 openedAt：退回日期比對
+            return rounds.some(r => r.eventDate === key);
         }
 
         function remainText(key) {
@@ -3507,9 +3529,13 @@
 
             const locked = isSignupLocked(key);
             const dlText = deadlineText(key);
+            const dlReached = (() => { const ms = eventDeadlineMs(key); return ms > 0 && Date.now() >= ms; })();
             let actions = '';
             if (locked) {
-                actions = `<div class="signup-empty" style="color:var(--danger-text);font-weight:700;">🔒 報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}，名單已鎖定</div>`;
+                const reason = dlReached
+                    ? `🔒 報名已截止${dlText ? '（' + escapeHtml(dlText) + '）' : ''}，名單已鎖定`
+                    : '🔒 這場已經抽出對戰結果，名單已鎖定';
+                actions = `<div class="signup-empty" style="color:var(--danger-text);font-weight:700;">${reason}</div>`;
             } else if (!authState.user) {
                 actions = `<button class="signup-btn signup-btn-join" onclick="signInWithGoogle()">用 Google 登入後報名</button>`;
             } else if (mine) {
@@ -5161,6 +5187,7 @@
             const pairingRes = drawPairingAlgorithm(players, teamSize, eventDateVal);
             const newRound = {
                 eventDate: eventDateVal,
+                sourceOpenedAt: Number(ev.openedAt || 0),
                 restaurantName: restaurantData.name,
                 mapUrl: restaurantData.url,
                 mealTime: mealTimeVal,
@@ -5174,7 +5201,13 @@
 
             state.currentSessionResult = newRound;
             renderCurrentResult(newRound);
-            saveHistoryWithLimit([...state.historyRounds, newRound]);
+            /* 同一場次重複抽籤時取代舊結果，不要疊出重複日期 */
+            const _rounds = [...state.historyRounds];
+            const _sameIdx = _rounds.findIndex(r => r.eventDate === eventDateVal &&
+                Number(r.sourceOpenedAt || 0) === Number(newRound.sourceOpenedAt || 0));
+            if (_sameIdx >= 0) _rounds[_sameIdx] = newRound;
+            else _rounds.push(newRound);
+            saveHistoryWithLimit(_rounds);
 
             if (state.activePresetId) {
                 set(DB_REFS.presets, state.presetTeams.filter(p => p.id !== state.activePresetId));
@@ -5490,7 +5523,12 @@
 
             state.currentSessionResult = newRound;
             renderCurrentResult(newRound);
-            saveHistoryWithLimit([...state.historyRounds, newRound]);
+            const _rounds2 = [...state.historyRounds];
+            const _same2 = _rounds2.findIndex(r => r.eventDate === target.eventDate &&
+                Number(r.sourceOpenedAt || 0) === Number(newRound.sourceOpenedAt || 0));
+            if (_same2 >= 0) _rounds2[_same2] = newRound;
+            else _rounds2.push(newRound);
+            saveHistoryWithLimit(_rounds2);
             set(DB_REFS.presets, state.presetTeams.filter(p => p.id !== presetId));
             closePresetModal();
             showToast("⚡ 已成功從預組隊伍擲球配對完成！");
