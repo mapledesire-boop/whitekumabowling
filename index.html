@@ -2135,7 +2135,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref, set, onValue, remove, update, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
         /* ==================== 1. Firebase 初始化與節點設定 ==================== */
         /* ===== 切換正式 / 測試資料庫：只改下面 USE_TEST_DB 這一行 ===== */
@@ -2494,25 +2494,77 @@
         }
 
         window.signInWithGoogle = async function() {
+            /* iOS Safari / 無痕模式 / 被追蹤防護擋住的瀏覽器，
+               signInWithPopup 幾乎一定被擋（彈窗被視為第三方視窗），
+               所以改用「整頁跳轉」的 redirect 流程。 */
+            const useRedirect = shouldUseRedirect();
+
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+            } catch (e) {
+                console.warn('設定登入保存方式失敗:', e);
+            }
+
+            if (useRedirect) {
+                showToast('正在前往 Google 登入…');
+                try {
+                    await signInWithRedirect(auth, googleProvider);
+                } catch (e) {
+                    handleAuthError(e);
+                }
+                return;
+            }
+
             try {
                 const result = await signInWithPopup(auth, googleProvider);
                 if (result && result.user) {
                     showToast(`歡迎，${result.user.displayName || '使用者'}！`);
                 }
             } catch (e) {
-                const code = e && e.code ? e.code : 'unknown';
-                const map = {
-                    'auth/popup-closed-by-user': '登入視窗被你關閉了',
-                    'auth/cancelled-popup-request': '登入已取消',
-                    'auth/popup-blocked': '瀏覽器阻擋了登入視窗，請允許彈出視窗',
-                    'auth/unauthorized-domain': '這個網域尚未加入授權網域',
-                    'auth/network-request-failed': '網路連線失敗',
-                    'auth/operation-not-allowed': 'Google 登入尚未啟用'
-                };
-                window.showToast ? showToast(map[code] || `登入失敗 (${code})`) : alert(map[code] || code);
-                console.error('登入失敗:', e);
+                const code = e && e.code ? e.code : '';
+                /* 彈窗被擋／被取消 → 自動改用整頁跳轉再試一次 */
+                if (code === 'auth/popup-blocked' ||
+                    code === 'auth/popup-closed-by-user' ||
+                    code === 'auth/cancelled-popup-request' ||
+                    code === 'auth/operation-not-supported-in-this-environment') {
+                    showToast('這個瀏覽器不支援彈窗登入，改用另一種方式…');
+                    try {
+                        await signInWithRedirect(auth, googleProvider);
+                    } catch (e2) {
+                        handleAuthError(e2);
+                    }
+                    return;
+                }
+                handleAuthError(e);
             }
         };
+
+        /* 判斷是否該直接用整頁跳轉 */
+        function shouldUseRedirect() {
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPad|iPhone|iPod/.test(ua) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS 13+
+            const isSafari = /Safari/.test(ua) && !/Chrome|CriOS|Edg/.test(ua);
+            const isInApp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+            const isStandalone = window.navigator.standalone === true; // 加到主畫面
+            return isIOS || isSafari || isInApp || isStandalone;
+        }
+
+        function handleAuthError(e) {
+            const code = e && e.code ? e.code : 'unknown';
+            const map = {
+                'auth/popup-closed-by-user': '登入視窗被關掉了，請再按一次登入',
+                'auth/cancelled-popup-request': '登入已取消',
+                'auth/popup-blocked': '瀏覽器阻擋了登入視窗',
+                'auth/unauthorized-domain': '這個網域還沒加入 Firebase 授權網域',
+                'auth/network-request-failed': '網路連線失敗，請檢查網路',
+                'auth/operation-not-allowed': 'Google 登入尚未在 Firebase 啟用',
+                'auth/web-storage-unsupported': '這個瀏覽器封鎖了儲存空間（可能開著無痕模式），請關閉無痕再試',
+                'auth/operation-not-supported-in-this-environment': '這個環境不支援 Google 登入，請用 Safari 或 Chrome 開啟'
+            };
+            showToast(map[code] || `登入失敗（${code}）`);
+            console.error('登入失敗:', e);
+        }
 
         window.copyMyUid = async function() {
             const uid = authState.user && authState.user.uid;
@@ -2534,6 +2586,16 @@
                 console.error('登出失敗:', e);
             }
         };
+
+        /* 整頁跳轉登入回來後，接住結果 */
+        getRedirectResult(auth).then((result) => {
+            if (result && result.user) {
+                showToast(`歡迎，${result.user.displayName || '使用者'}！`);
+            }
+        }).catch((e) => {
+            const code = e && e.code ? e.code : '';
+            if (code) handleAuthError(e);
+        });
 
         onAuthStateChanged(auth, async (user) => {
             authState.user = user;
