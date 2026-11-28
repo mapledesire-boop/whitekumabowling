@@ -4270,7 +4270,6 @@
 
             const locked = isSignupLocked(key);
             const dlText = deadlineText(key);
-            const dlReached = (() => { const ms = eventDeadlineMs(key); return ms > 0 && Date.now() >= ms; })();
 
             /* ── 我的狀態：單場時這條就是切換報名的按鈕 ── */
             const kJs = escapeJsStr(key);
@@ -4278,27 +4277,11 @@
             if (!authState.user) {
                 myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="signInWithGoogle()">👋 你還沒登入　<span class="sg-me-tap-hint">點一下登入</span></button>`;
             } else if (mine) {
-                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 你已報名${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止抽籤</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
+                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 你已報名<span class="sg-me-tap-hint">點一下取消</span></button>`;
             } else if (inRoster) {
-                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 已報名（管理員預選）${dlText && !locked ? '　<span class="sg-me-sub">' + escapeHtml(remainText(key)) + '後截止抽籤</span>' : ''}<span class="sg-me-tap-hint">點一下取消</span></button>`;
+                myStatus = `<button type="button" class="sg-me sg-me-in sg-me-tap" onclick="toggleSignup('${kJs}')">✅ 已報名<span class="sg-me-tap-hint">點一下取消</span></button>`;
             } else {
-                /* 截止後一樣可以報名，只是會變成「補進已抽出的圖鑑」 */
-                const lateHint = locked ? '點一下報名（會補進圖鑑）' : '點一下報名';
-                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="toggleSignup('${kJs}')">🙋 你還沒報名<span class="sg-me-tap-hint">${lateHint}</span></button>`;
-            }
-
-            /* ── 主要動作按鈕 ── */
-            let actions = '';
-            if (locked) {
-                const reason = dlReached
-                    ? `已於${dlText ? ' ' + escapeHtml(dlText) + ' ' : ''}抽籤`
-                    : '這場已經抽出對戰結果';
-                actions = `<div class="sg-locked">🎲 ${reason}，仍可報名（會補進圖鑑）</div>`;
-            } else if (inRoster) {
-                actions = '';
-            } else {
-                /* 報名／取消都從上方狀態條點擊，這裡不再重複放按鈕 */
-                actions = '';
+                myStatus = `<button type="button" class="sg-me sg-me-out sg-me-tap" onclick="toggleSignup('${kJs}')">🙋 你還沒報名<span class="sg-me-tap-hint">點一下報名</span></button>`;
             }
 
             const nick = myNickname();
@@ -4307,24 +4290,16 @@
                 ? `<span class="signup-meta">你的暱稱：<b style="color:var(--poke-red-text);">${escapeHtml(nick)}</b><span style="color:var(--text-faint);font-size:0.72rem;">（尚未對應名單）</span></span>`
                 : '';
 
-            const remindUrl = locked ? '' : generateDrawReminderUrl(key);
-            const remindLink = remindUrl
-                ? `<a href="${remindUrl}" target="_blank" rel="noopener" class="sg-dl-remind">🔔 提醒我</a>`
-                : '';
-            const deadlineBox = dlText
-                ? `<div class="sg-deadline${locked ? ' locked' : ''}">
-                     <span class="sg-dl-label">${locked ? '🎲 已抽籤' : '⏳ 抽籤時間'}</span>
-                     <span class="sg-dl-time">${escapeHtml(dlText)}</span>
-                     ${locked
-                        ? '<span class="sg-dl-remain">仍可報名</span>'
-                        : `<span class="sg-dl-remain">${escapeHtml(remainText(key))}</span>${remindLink}`}
-                   </div>`
-                : '';
-
+            /* 卡片只留三件事：日期、餐廳、參加名單。
+               用餐時間併在餐廳後面一起顯示，不另佔一列；
+               抽籤時間／倒數／提醒都不顯示（那是管理端的事）。 */
             const infoBits = [];
-            if (ev && ev.restaurant) infoBits.push(`<span class="sg-info-item">🍽️ ${escapeHtml(ev.restaurant)}</span>`);
-            if (ev && ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
-            if (ev && Number(ev.teamSize)) infoBits.push(`<span class="sg-info-item">👥 ${Number(ev.teamSize)} 人一組</span>`);
+            if (ev && (ev.restaurant || ev.mealTime)) {
+                const restTxt = ev.restaurant ? escapeHtml(ev.restaurant) : '';
+                const mealTxt = ev.mealTime ? escapeHtml(ev.mealTime) : '';
+                const joined = [restTxt, mealTxt].filter(Boolean).join('　');
+                infoBits.push(`<span class="sg-info-item">🍽️ ${joined}</span>`);
+            }
 
             /* 管理入口：權限控制，只有對應權限者才看得到 */
             const mgmtEntries = [];
@@ -4362,8 +4337,6 @@
                         ${meLine}
                     </div>
                     ${infoBits.length ? `<div class="sg-info">${infoBits.join('')}</div>` : ''}
-                    ${deadlineBox}
-                    <div class="sg-actions">${actions}</div>
                     <div class="sg-divider"></div>
                     <div class="sg-roster-title">
                         <span>👥 參加名單</span>
