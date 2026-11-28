@@ -298,6 +298,23 @@
         .sg-actions .signup-btn { width: 100%; text-align: center; justify-content: center; min-height: 46px; font-size: 0.92rem; }
         .sg-actions .signup-empty { text-align: center; padding: 12px; background: var(--danger-bg); border-radius: 10px; }
 
+        /* ===== 邀請分享（LINE / 複製） ===== */
+        .sg-share {
+            display: flex; gap: 8px; margin-top: 10px;
+        }
+        .sg-share-btn {
+            flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+            min-height: 46px; border-radius: 12px; cursor: pointer;
+            font-weight: 900; font-size: 0.86rem; transition: var(--transition);
+        }
+        .sg-share-btn:active { transform: scale(0.98); }
+        .sg-share-btn.line {
+            background: #06C755; color: #FFFFFF; border: 2px solid #05B14C;
+        }
+        .sg-share-btn.copy {
+            background: var(--surface-3); color: var(--text-mid); border: 2px solid var(--border-line);
+        }
+
         /* ===== 報名區底部的管理入口（依權限顯示） ===== */
         .sg-mgmt {
             display: flex; flex-direction: column; gap: 8px;
@@ -3475,6 +3492,13 @@
                 ? `<div class="sg-mgmt">${mgmtEntries.join('')}</div>`
                 : '';
 
+            /* 邀請分享：截止前才顯示（截止後邀人來也沒得報名） */
+            const shareBlock = locked ? '' : `
+                <div class="sg-share">
+                    <button type="button" class="sg-share-btn line" onclick="inviteEventToLine('${escapeJsStr(key)}')">💬 邀請到 LINE</button>
+                    <button type="button" class="sg-share-btn copy" onclick="copyEventInvite('${escapeJsStr(key)}')">📋 複製邀請</button>
+                </div>`;
+
             content.innerHTML = `
                 ${picker}
                 <div class="sg-card">
@@ -3491,6 +3515,7 @@
                     </div>
                     <div class="sg-roster">${chips}</div>
                     <div class="sg-actions">${actions}</div>
+                    ${shareBlock}
                     ${mgmtBlock}
                 </div>`;
             renderSignupStylesOnce();
@@ -3701,6 +3726,41 @@
             const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
             window.open(lineUrl, '_blank');
         }
+
+        /* ===== 邀請好友報名（LINE / 複製） ===== */
+        const SITE_URL = 'https://mapledesire-boop.github.io/whitekumabowling/';
+
+        function buildEventInviteText(key) {
+            const ev = (eventState.open || {})[key] || {};
+            const lines = [];
+            lines.push('🐻❄️ 白熊保齡球 — 活動邀請');
+            lines.push('');
+            lines.push(`📅 時間：${fmtEventKey(key)}`);
+            if (ev.restaurant) lines.push(`🍽️ 餐廳：${ev.restaurant}`);
+            if (ev.mealTime) lines.push(`⏰ 用餐：${ev.mealTime}`);
+            if (Number(ev.teamSize)) lines.push(`👥 分組：${Number(ev.teamSize)} 人一組`);
+            const dl = deadlineText(key);
+            if (dl) lines.push(`⏳ 報名截止：${dl}`);
+            lines.push('');
+            lines.push(`👉 點這裡報名：${SITE_URL}`);
+            return lines.join('\n');
+        }
+
+        window.inviteEventToLine = function(key) {
+            if (!key) return showToast('請先選擇活動');
+            shareToLine(buildEventInviteText(key));
+        };
+
+        window.copyEventInvite = async function(key) {
+            if (!key) return showToast('請先選擇活動');
+            const text = buildEventInviteText(key);
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('邀請訊息已複製，貼到任何群組都可以');
+            } catch (e) {
+                copyToClipboard(text);
+            }
+        };
 
         function generateGoogleCalendarUrl(round) {
             if (!round || !round.eventDate) return '';
