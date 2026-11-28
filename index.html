@@ -1605,8 +1605,8 @@
 
             <label id="delEventHistoryWrap" style="display: none; align-items: flex-start; gap: 8px; font-size: 0.84rem; color: var(--text-mid); font-weight: 800; margin-bottom: 14px; cursor: pointer; line-height: 1.6;">
                 <input type="checkbox" id="delEventHistory" style="margin-top: 3px; width: 18px; height: 18px; flex: none;">
-                <span>同時刪除已抽出的對戰紀錄<br>
-                    <span style="font-size: 0.76rem; color: var(--text-faint); font-weight: 700;">預設不勾。勾了才會從歷史圖鑑移除</span>
+                <span>同時刪除這組對戰紀錄<br>
+                    <span id="delEventHistoryHint" style="font-size: 0.76rem; color: var(--text-faint); font-weight: 700;">預設不勾。勾了會把這組配對從對戰圖鑑一起刪掉</span>
                 </span>
             </label>
 
@@ -3522,6 +3522,17 @@
             } else {
                 wrap.style.display = 'none';
                 cb.checked = false;
+            }
+
+            /* 這組對戰目前落在哪個圖鑑：活動日還沒到 → 未來對戰；已過 → 歷史對戰 */
+            const hint = document.getElementById('delEventHistoryHint');
+            if (hint && drawn) {
+                const todayStr = getTodayDateString();
+                const evDate = String(k || '').split('T')[0];
+                const isFuture = evDate >= todayStr;
+                hint.textContent = isFuture
+                    ? '預設不勾。這組目前在「未來對戰圖鑑」，勾了會一起刪掉'
+                    : '預設不勾。這組已歸檔到「歷史對戰圖鑑」，勾了會一起刪掉';
             }
 
             const btn = document.getElementById('delEventSubmitBtn');
