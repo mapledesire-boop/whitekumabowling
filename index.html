@@ -2508,6 +2508,7 @@
         }
 
         window.onSignupEventChange = function() {
+            renderSignup._pending = false;
             renderSignup();
         };
 
@@ -3428,6 +3429,14 @@
             const countLabel = document.getElementById('signupCountLabel');
             if (!box || !content) return;
 
+            // 使用者正在操作活動下拉選單時不要重繪，否則選單會被關掉
+            const ae = document.activeElement;
+            if (ae && ae.id === 'signupEventSelect') {
+                renderSignup._pending = true;
+                return;
+            }
+            renderSignup._pending = false;
+
             // 報名區永遠存在，不再因資料未到而閃退
             box.style.display = '';
             const list0 = openEventsList();
@@ -3630,6 +3639,7 @@
         };
 
         window.removeRegistration = async function(eventKey, uid) {
+            if (!requirePerm('activity', '活動建立')) return;
             window.showConfirm('確定要移除這位報名者嗎？', async () => {
                 try {
                     await remove(ref(db, `registrations/${eventKey}/${uid}`));
@@ -3686,6 +3696,13 @@
         /* 日期/時間改動時重算報名卡片 */
         document.addEventListener('change', (e) => {
             if (e.target && (e.target.id === 'eventDate' || e.target.id === 'eventTime')) renderSignup();
+        });
+
+        /* 下拉選單失焦後補做被延後的重繪 */
+        document.addEventListener('focusout', (e) => {
+            if (e.target && e.target.id === 'signupEventSelect') {
+                setTimeout(() => { if (renderSignup._pending) renderSignup(); }, 0);
+            }
         });
         document.addEventListener('authready', () => { renderNicknameGate(); renderSignup(); renderDrawBoxVisibility(); renderReviewAuthorDisplay(); });
 
@@ -4560,6 +4577,7 @@
         }
 
         window.saveVehicleConfigFromModal = function() {
+            if (!requirePerm('vehicle', '車輛管理')) return;
             state.vehicleConfig = JSON.parse(JSON.stringify(state.editingVehicleData));
             set(DB_REFS.vehicleConfig, state.vehicleConfig);
             closeVehicleManagementModal();
@@ -4715,6 +4733,7 @@
         }
 
         window.saveRookieConfigFromModal = function() {
+            if (!requirePerm('rookie', '新手保護期')) return;
             state.rookieProtectionGroups = JSON.parse(JSON.stringify(state.editingRookieData));
             set(DB_REFS.rookieProtection, state.rookieProtectionGroups);
             closeRookieProtectionModal();
@@ -4851,6 +4870,7 @@
         window.closeTrainerManagerModal = function() { document.getElementById('trainerModal').style.display = 'none'; };
 
         window.addNewTrainerPreset = function() {
+            if (!requirePerm('trainer', '登場訓練家管理')) return;
             const input = document.getElementById('newTrainerInput');
             const val = input.value.trim();
             if (!val) return;
@@ -5229,6 +5249,7 @@
         };
 
         window.saveToPresets = function() {
+            if (!requirePerm('preset', '預組隊伍庫管理')) return;
             const dateInputVal = document.getElementById('eventDate').value;
             const timeInputVal = document.getElementById('eventTime').value || '14:00';
             const mealTimeVal = document.getElementById('mealTime').value || '';
@@ -6645,6 +6666,7 @@
         }
 
         window.togglePinSelectedRestaurant = function() {
+            if (!requirePerm('review', '餐廳評價管理')) return;
             if (!state.selectedReviewRestaurant) return;
             const name = state.selectedReviewRestaurant;
             const isPinned = state.pinnedRestaurants.includes(name);
@@ -6879,6 +6901,7 @@
 
         /* 用暱稱比對回填 uid：單筆 */
         window.linkReviewUid = function(reviewId) {
+            if (!requirePerm('review', '餐廳評價管理')) return;
             if (!state.selectedReviewRestaurant) return;
             const encodedKey = encodeFirebaseKey(state.selectedReviewRestaurant);
             const reviewsObj = state.restaurantReviewsData[encodedKey] || {};
@@ -6894,6 +6917,7 @@
 
         /* 用暱稱比對回填 uid：這家餐廳全部 */
         window.linkAllReviewUids = function() {
+            if (!requirePerm('review', '餐廳評價管理')) return;
             if (!state.selectedReviewRestaurant) return;
             const encodedKey = encodeFirebaseKey(state.selectedReviewRestaurant);
             const reviewsObj = state.restaurantReviewsData[encodedKey] || {};
@@ -6912,6 +6936,7 @@
 
         /* 全站回填（所有餐廳） */
         window.linkAllReviewUidsEverywhere = function() {
+            if (!requirePerm('review', '餐廳評價管理')) return;
             const all = state.restaurantReviewsData || {};
             const jobs = [];
             Object.entries(all).forEach(([restKey, revs]) => {
@@ -6929,6 +6954,7 @@
         };
 
         window.toggleModerateReview = function(reviewId) {
+            if (!requirePerm('review', '餐廳評價管理')) return;
             if (!state.selectedReviewRestaurant) return;
             const encodedKey = encodeFirebaseKey(state.selectedReviewRestaurant);
             const reviewsObj = state.restaurantReviewsData[encodedKey] || {};
@@ -7130,9 +7156,12 @@
             const data = snapshot.val();
             if (data && data.pools) {
                 state.matchPoolsData = checkAndApplyDailyAutoIncrement(data);
-            } else {
-                state.matchPoolsData = checkAndApplyDailyAutoIncrement(state.matchPoolsData);
-                set(DB_REFS.matchPools, state.matchPoolsData);
+            } else if (!data) {
+                // 雲端還沒有資料：只在有 pool 權限時才建立，避免一般訪客亂寫
+                if (can('pool') && state.matchPoolsData && state.matchPoolsData.pools) {
+                    state.matchPoolsData = checkAndApplyDailyAutoIncrement(state.matchPoolsData);
+                    set(DB_REFS.matchPools, state.matchPoolsData);
+                }
             }
             updatePoolsUI();
         });
