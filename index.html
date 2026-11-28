@@ -2648,6 +2648,12 @@
                 .sort((a, b) => String(a.key).localeCompare(String(b.key)));
         }
 
+        /* 抽籤只能抽「今天以後」的場次：今日以前的活動已不該再抽 */
+        function drawableEventsList() {
+            const todayStr = getTodayDateString();
+            return openEventsList().filter(e => String(e.key || '').split('T')[0] >= todayStr);
+        }
+
         /* 單場 → 直接是那一場；多場 → 沒有「目前選取」的概念（清單各自切換） */
         function selectedEventKey() {
             const list = openEventsList();
@@ -3074,6 +3080,14 @@
             /* 同一場（eventDate 相同）一律取代，重開活動不會留下第二筆 */
             saveHistoryWithLimit(mergeRoundIntoHistory([...state.historyRounds], newRound));
             showToast(`🤖 已自動完成 ${fmtEventKey(key)} 抽籤`);
+            /* 抽完籤即歸檔：從活動區移除，之後只存在於對戰圖鑑。
+               要再調整人員只能靠圖鑑的「編輯」。 */
+            try {
+                await remove(ref(db, `openEvents/${key}`));
+                await remove(ref(db, `registrations/${key}`));
+            } catch (e) {
+                console.warn('抽籤後移除活動失敗:', e && e.code ? e.code : e);
+            }
         }
 
         /* 管理員：活動管理清單 */
@@ -3095,7 +3109,7 @@
         function renderDrawEventOptions() {
             const sel = document.getElementById('drawEventSelect');
             if (!sel) return;
-            const list = openEventsList();
+            const list = drawableEventsList();
             const cur = sel.value;
             if (!list.length) {
                 sel.innerHTML = '<option value="">尚無開放的活動</option>';
@@ -3115,7 +3129,7 @@
             const box = document.getElementById('drawEventCards');
             const sel = document.getElementById('drawEventSelect');
             if (!box || !sel) return;
-            const list = openEventsList();
+            const list = drawableEventsList();
             /* 全抽只在多場時有意義；單場用「擲球配對」就好 */
             const allBtnWrap = document.getElementById('btnGenerateAll');
             if (allBtnWrap) {
@@ -5948,13 +5962,21 @@
             state.currentSessionResult = newRound;
             renderCurrentResult(newRound);
             saveHistoryWithLimit(mergeRoundIntoHistory([...state.historyRounds], newRound));
+            /* 抽完籤即歸檔：活動從活動區移除，只在對戰圖鑑留下紀錄 */
+            try {
+                await remove(ref(db, `openEvents/${key}`));
+                await remove(ref(db, `registrations/${key}`));
+                showToast(`🎲 ${fmtEventKey(key)} 已抽籤，並移至未來對戰圖鑑`);
+            } catch (e) {
+                console.warn('抽籤後移除活動失敗:', e && e.code ? e.code : e);
+            }
         };
 
         /* 一次把所有開放中的場次配對完（舊版「組隊渡劫一時爽」） */
         window.generateAllTeams = function() {
             if (!can('draw')) { showToast('只有被授權的人可以抽籤配對'); return; }
-            const list = openEventsList();
-            if (!list.length) return showToast('目前沒有開放的活動');
+            const list = drawableEventsList();
+            if (!list.length) return showToast('目前沒有可抽籤的活動（今天以後的場次）');
 
             /* 只有人數足夠的場次才抽，避免中途失敗 */
             const ready = [];
@@ -6001,6 +6023,16 @@
                         set(DB_REFS.customRestaurants, [...state.customRestaurants, ...addedCustom]);
                     }
                     saveHistoryWithLimit(rounds);
+
+                    /* 抽完的場次一併歸檔：從活動區移除，只在對戰圖鑑留下紀錄 */
+                    Promise.all(ready.map(async key => {
+                        try {
+                            await remove(ref(db, `openEvents/${key}`));
+                            await remove(ref(db, `registrations/${key}`));
+                        } catch (e) {
+                            console.warn('全抽後移除活動失敗:', key, e && e.code ? e.code : e);
+                        }
+                    }));
 
                     if (last) {
                         state.currentSessionResult = last;
