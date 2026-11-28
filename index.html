@@ -724,6 +724,12 @@
             -webkit-backdrop-filter: blur(6px);
         }
         #customConfirmModal { z-index: 4000; }
+        /* 刪除活動 / 清空紀錄會從「活動管理」「後台」裡開出來，
+           層級必須高於那些母視窗，否則會被壓在下面看不到 */
+        #deleteEventModal, #clearRecordsModal { z-index: 4600; }
+        #eventAdminModal, #adminHubModal { z-index: 2000; }
+        #permissionModal, #nicknameMapModal, #regAdminModal, #poolModal, #trainerModal, #teamSizeModal { z-index: 2100; }
+        #themeModal { z-index: 2100; }
         #matchInputModal, #selectPoolModal, #editHistoryMatchModal, #vehicleModal, #rookieModal, #editModal { z-index: 2100; }
         #restaurantModal { z-index: 2600; }
         #restaurantReviewModal { z-index: 3200; }
