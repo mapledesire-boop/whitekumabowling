@@ -472,6 +472,10 @@
             padding: 12px; margin-bottom: 10px; background: var(--surface-2);
         }
         .reg-event-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .adm-people { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; font-size: 0.76rem; color: var(--text-mid); line-height: 1.5; }
+        .adm-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.74rem; word-break: break-word; }
+        .adm-chip.base { background: var(--poke-blue-light); color: var(--poke-blue); border: 1px solid var(--poke-blue-border); }
+        .adm-chip.reg { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
         .reg-event-date { font-weight: 900; font-size: 0.9rem; color: var(--text-strong); }
         .reg-row {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -3070,18 +3074,32 @@
             }
             box.innerHTML = list.map(ev => {
                 const regs = regListOf(ev.key);
-                const names = regs.length ? regs.map(r => escapeHtml(r.name || '匿名')).join('、') : '尚無人報名';
+                /* 人數＝管理員勾選的基本隊員 + 自己報名的人（同名去重） */
+                const base = (Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean) : []);
+                const baseSet = new Set(base.map(n => String(n).trim()));
+                const extraRegs = regs.filter(r => !baseSet.has(String((r.name || '').trim())));
+                const totalPeople = base.length + extraRegs.length;
+
+                /* 名單：基本隊員在前，額外報名者在後，各自標記來源 */
+                const chipList = [
+                    ...base.map(n => `<span class="adm-chip base">${escapeHtml(n)}</span>`),
+                    ...extraRegs.map(r => `<span class="adm-chip reg">${escapeHtml(r.name || '匿名')}</span>`)
+                ];
+                const names = chipList.length ? chipList.join('') : '尚無人報名';
+                const countText = base.length
+                    ? `共 ${totalPeople} 人（基本 ${base.length}・報名 ${extraRegs.length}）`
+                    : `共 ${totalPeople} 人`;
                 return `<div class="reg-event-block">
                     <div class="reg-event-head">
                         <span class="reg-event-date">${escapeHtml(fmtEventKey(ev.key))}</span>
-                        <span class="signup-count">${regs.length} 人</span>
+                        <span class="signup-count" title="管理員勾選 + 自行報名，同名不重複計算">${countText}</span>
                     </div>
                     <div style="font-size:0.8rem;color:var(--text-sub);margin-top:6px;">${ev.restaurant ? '🍽️ ' + escapeHtml(ev.restaurant) : ''}</div>
                     ${ev.drawDeadline
                         ? `<div style="font-size:0.76rem;color:var(--orange-text);margin-top:6px;font-weight:700;">⏳ 截止 ${fmtDeadline(Number(ev.drawDeadline))}${Date.now() >= Number(ev.drawDeadline) ? '（已到期）' : `（剩 ${remainText(ev.key)}）`}</div>`
                         : `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;"><span style="font-size:0.74rem;color:var(--danger-text);font-weight:700;">⚠️ 未設截止日</span><button class="signup-btn signup-btn-admin" style="padding:3px 10px;font-size:0.72rem;" onclick="setEventDeadline('${escapeJsStr(ev.key)}')">補設截止日</button></div>`
                     }
-                    <div style="font-size:0.78rem;color:var(--text-mid);margin-top:6px;line-height:1.6;">${names}</div>
+                    <div class="adm-people">${names}</div>
                     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
                         <button class="signup-btn signup-btn-admin" style="padding:5px 12px;font-size:0.78rem;" onclick="loadEventRoster('${escapeJsStr(ev.key)}')">帶入抽籤</button>
                         <button class="reg-del" onclick="closeEventSignup('${escapeJsStr(ev.key)}')">關閉報名</button>
