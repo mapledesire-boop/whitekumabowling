@@ -316,6 +316,43 @@
             color: var(--danger-text); font-weight: 800; font-size: 0.86rem; line-height: 1.6;
         }
 
+        /* ===== 多場次：場次清單 ===== */
+        .sg-ev-count {
+            font-size: 0.8rem; font-weight: 800; color: var(--text-sub);
+            margin-bottom: 10px;
+        }
+        .sg-ev-list { display: flex; flex-direction: column; gap: 8px; }
+        .sg-ev-card {
+            display: block; width: 100%; text-align: left; cursor: pointer;
+            background: var(--card-bg); border: 2px solid var(--border-soft);
+            border-radius: 14px; padding: 12px 14px; transition: var(--transition);
+        }
+        .sg-ev-card:active { transform: scale(0.985); border-color: var(--poke-blue); }
+        .sg-ev-head {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 8px; flex-wrap: wrap;
+        }
+        .sg-ev-date { font-weight: 900; font-size: 0.94rem; color: var(--poke-blue); }
+        .sg-ev-badge {
+            font-size: 0.72rem; font-weight: 900; border-radius: 999px;
+            padding: 3px 10px; white-space: nowrap;
+        }
+        .sg-ev-badge.ok   { background: var(--ok-bg); color: var(--ok-text); border: 1.5px solid var(--ok-border); }
+        .sg-ev-badge.wait { background: var(--poke-blue-light); color: var(--poke-blue); border: 1.5px solid var(--poke-blue-border); }
+        .sg-ev-badge.muted{ background: var(--surface-3); color: var(--text-faint); border: 1.5px solid var(--border-line); }
+        .sg-ev-sub {
+            font-size: 0.78rem; color: var(--text-mid); margin-top: 6px; line-height: 1.6;
+        }
+        .sg-ev-dl { font-size: 0.74rem; color: var(--orange-text); font-weight: 800; margin-top: 4px; }
+
+        /* 返回場次清單 */
+        .sg-back {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: none; border: none; cursor: pointer; padding: 4px 2px 10px;
+            font-size: 0.84rem; font-weight: 900; color: var(--poke-blue);
+        }
+        .sg-back:active { opacity: 0.6; }
+
         /* ===== 邀請分享（LINE / 複製） ===== */
         .sg-share {
             display: flex; gap: 8px; margin-top: 10px;
@@ -766,7 +803,7 @@
         #currentResult .result-item { display: block; }
 
         /* 4a. 場次下拉滿寬，避免 inline-block 造成窄條 */
-        #signupEventSelect, #drawEventSelect { width: 100%; display: block; }
+        #drawEventSelect { width: 100%; display: block; }
 
         /* 4. 報名 chip 不撐破版面 */
         .signup-list { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2610,19 +2647,34 @@
                 .sort((a, b) => String(a.key).localeCompare(String(b.key)));
         }
 
+        /* 多場次時記錄「目前展開哪一場」；null = 顯示場次清單 */
+        const signupState = { expandedKey: null };
+
         function selectedEventKey() {
-            const sel = document.getElementById('signupEventSelect');
-            if (sel && sel.value) return sel.value;
             const list = openEventsList();
             if (!list.length) return null;
-            /* 智慧預設：先挑「我還沒報名、且還沒截止」最近的一場；
-               都報了就看最近的一場；都沒有就照日期排第一場 */
-            const open = list.filter(e => !isSignupLocked(e.key));
-            const notJoined = open.filter(e => !isInRoster(e.key));
-            if (notJoined.length) return notJoined[0].key;
-            if (open.length) return open[0].key;
-            return list[0].key;
+            /* 使用者展開某場 → 就是那一場 */
+            if (signupState.expandedKey && list.some(e => e.key === signupState.expandedKey)) {
+                return signupState.expandedKey;
+            }
+            /* 只有一場 → 直接用它 */
+            if (list.length === 1) return list[0].key;
+            /* 多場但清單模式 → 沒有「目前選取」的概念 */
+            return null;
         }
+
+        /* 開啟某一場（多場次清單點進去） */
+        window.expandSignupEvent = function (key) {
+            signupState.expandedKey = key;
+            renderSignup();
+            const box = document.getElementById('signupBox');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        window.collapseSignupEvent = function () {
+            signupState.expandedKey = null;
+            renderSignup();
+        };
 
         function selectedEventObj() {
             const k = selectedEventKey();
@@ -2632,7 +2684,6 @@
         }
 
         window.onSignupEventChange = function() {
-            renderSignup._pending = false;
             renderSignup();
         };
 
@@ -3691,19 +3742,69 @@
             el.textContent = (ms > 0 && Date.now() < ms) ? remainText(k) : '已截止';
         }
 
+        /* 多場次清單：一場一張小卡，顯示狀態與人數，點一下展開 */
+        function renderSignupEventList(list0) {
+            const myUid = authState.user ? authState.user.uid : null;
+            const cards = list0.map(e => {
+                const ev = e;
+                const locked = isSignupLocked(e.key);
+                const joined = myUid ? isInRoster(e.key) : false;
+                const regs = regListOf(e.key);
+                const baseN = Array.isArray(ev.baseMembers) ? ev.baseMembers.filter(Boolean).length : 0;
+                const total = baseN + regs.filter(r =>
+                    !(Array.isArray(ev.baseMembers) && ev.baseMembers.map(String).map(x => x.trim()).includes(String(r.name || '').trim()))).length;
+                const dlText = deadlineText(e.key);
+                const remain = remainText(e.key);
+
+                let badge, badgeClass;
+                if (locked) {
+                    badge = joined ? '✅ 已報名・已截止' : '🔒 已截止';
+                    badgeClass = joined ? 'ok' : 'muted';
+                } else if (joined) {
+                    badge = '✅ 已報名';
+                    badgeClass = 'ok';
+                } else {
+                    badge = '🙋 可報名';
+                    badgeClass = 'wait';
+                }
+
+                const sub = [];
+                if (ev.restaurant) sub.push('🍽️ ' + escapeHtml(ev.restaurant));
+                if (ev.mealTime) sub.push('⏰ ' + escapeHtml(ev.mealTime));
+                sub.push('👥 ' + total + ' 人');
+
+                return `<button type="button" class="sg-ev-card" onclick="expandSignupEvent('${escapeJsStr(e.key)}')">
+                    <div class="sg-ev-head">
+                        <span class="sg-ev-date">${escapeHtml(fmtEventKey(e.key))}</span>
+                        <span class="sg-ev-badge ${badgeClass}">${badge}</span>
+                    </div>
+                    <div class="sg-ev-sub">${sub.join('　')}</div>
+                    ${dlText && !locked ? `<div class="sg-ev-dl">⏳ 還剩 ${escapeHtml(remain)}</div>` : ''}
+                </button>`;
+            }).join('');
+
+            const mgmtEntries = [];
+            if (can('activity')) {
+                mgmtEntries.push(`<button type="button" class="sg-mgmt-btn activity" onclick="openEventAdminModal()">
+                    <span>📅 建立活動</span><span class="sg-mgmt-arrow">開放報名 ➜</span>
+                </button>`);
+            }
+            if (can('draw')) {
+                mgmtEntries.push(`<button type="button" class="sg-mgmt-btn draw" onclick="openDrawWorkModal()">
+                    <span>🎲 抽籤作業</span><span class="sg-mgmt-arrow">擲球配對 ➜</span>
+                </button>`);
+            }
+            const mgmtBlock = mgmtEntries.length ? `<div class="sg-mgmt">${mgmtEntries.join('')}</div>` : '';
+
+            return `<div class="sg-ev-count">共 ${list0.length} 場活動，點選要看的那一場</div>
+                <div class="sg-ev-list">${cards}</div>${mgmtBlock}`;
+        }
+
         function renderSignup() {
             const box = document.getElementById('signupBox');
             const content = document.getElementById('signupContent');
             const countLabel = document.getElementById('signupCountLabel');
             if (!box || !content) return;
-
-            // 使用者正在操作活動下拉選單時不要重繪，否則選單會被關掉
-            const ae = document.activeElement;
-            if (ae && ae.id === 'signupEventSelect') {
-                renderSignup._pending = true;
-                return;
-            }
-            renderSignup._pending = false;
 
             // 報名區永遠存在，不再因資料未到而閃退
             box.style.display = '';
@@ -3737,6 +3838,15 @@
                 return;
             }
             const key = selectedEventKey();
+
+            /* ── 多場次：清單模式，一眼看完所有場次與自己的狀態 ── */
+            if (!key && list0.length > 1) {
+                if (countLabel) countLabel.textContent = '';
+                content.innerHTML = renderSignupEventList(list0);
+                renderSignupStylesOnce();
+                return;
+            }
+
             const ev = selectedEventObj();
             regState.myEventKey = key;
 
@@ -3752,15 +3862,10 @@
                     : `${list.length} 人已報名`;
             }
 
-            // 活動選擇器（多場時顯示）
-            const picker = list0.length > 1
-                ? `<div class="input-group" style="margin-bottom:10px;">
-                     <label>選擇活動場次</label>
-                     <select id="signupEventSelect" onchange="onSignupEventChange()">
-                       ${list0.map(e => `<option value="${escapeHtml(e.key)}"${e.key === key ? ' selected' : ''}>${escapeHtml(fmtEventKey(e.key))}</option>`).join('')}
-                     </select>
-                   </div>`
-                : `<select id="signupEventSelect" style="display:none;"><option value="${escapeHtml(key || '')}" selected></option></select>`;
+            // 多場次時，卡片上方顯示「返回清單」
+            const picker = (list0.length > 1)
+                ? `<button type="button" class="sg-back" onclick="collapseSignupEvent()">← 返回場次清單</button>`
+                : '';
 
             const baseList = (ev && Array.isArray(ev.baseMembers)) ? ev.baseMembers.filter(Boolean) : [];
             const baseSet = new Set(baseList.map(n => String(n).trim()));
@@ -3902,6 +4007,13 @@
                     createdAt: Date.now()
                 });
                 showToast('報名成功！');
+                /* 多場次：報完自動收攏回清單，介面保持乾淨 */
+                if (openEventsList().length > 1) {
+                    setTimeout(() => {
+                        signupState.expandedKey = null;
+                        renderSignup();
+                    }, 900);
+                }
             } catch (e) {
                 console.error('報名失敗:', e);
                 showToast('報名失敗：' + (e && e.code ? e.code : '未知錯誤'));
@@ -3921,6 +4033,12 @@
                 try {
                     await remove(ref(db, `registrations/${key}/${u.uid}`));
                     showToast('已取消報名');
+                if (openEventsList().length > 1) {
+                    setTimeout(() => {
+                        signupState.expandedKey = null;
+                        renderSignup();
+                    }, 900);
+                }
                 } catch (e) {
                     console.error('取消報名失敗:', e);
                     showToast('取消失敗');
@@ -3998,12 +4116,6 @@
             if (e.target && (e.target.id === 'eventDate' || e.target.id === 'eventTime')) renderSignup();
         });
 
-        /* 下拉選單失焦後補做被延後的重繪 */
-        document.addEventListener('focusout', (e) => {
-            if (e.target && e.target.id === 'signupEventSelect') {
-                setTimeout(() => { if (renderSignup._pending) renderSignup(); }, 0);
-            }
-        });
         document.addEventListener('authready', () => { renderNicknameGate(); renderSignup(); renderDrawBoxVisibility(); renderReviewAuthorDisplay(); });
 
         renderDrawBoxVisibility();
