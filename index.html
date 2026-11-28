@@ -2803,6 +2803,21 @@
            2. 若「活動前 3 天」已經過了（距離活動不足 3 天）→ 改成活動前 1 天 21:00
            3. 若連「活動前 1 天」也已經過了 → 現在 + 24 小時
            手動抽籤的場次不套用（那些場次不設自動截止）。 */
+        /* 依「活動前三天，不足三天改前一天」算出該場應有的截止時間（毫秒）。
+           手動抽籤（無截止）的場次不適用，回傳 0 表示「不要校正」。 */
+        function expectedDeadlineMsFor(key) {
+            const parts = String(key || '').split('T');
+            if (!parts[0]) return 0;
+            const evt = new Date(key);
+            if (isNaN(evt.getTime())) return 0;
+            const at21 = d => { const x = new Date(d); x.setHours(21, 0, 0, 0); return x; };
+            let dl = at21(evt.getTime() - 3 * 24 * 60 * 60 * 1000);
+            if (dl.getTime() <= Date.now()) {
+                dl = at21(evt.getTime() - 24 * 60 * 60 * 1000);
+            }
+            return dl.getTime() > 0 ? dl.getTime() : 0;
+        }
+
         function defaultDeadlineFor(dateStr, timeStr) {
             const now = new Date();
             const evt = new Date(`${dateStr}T${timeStr || '13:00'}`);
@@ -2905,7 +2920,37 @@
             renderEventAdminList();
             renderDrawEventOptions();
             maybeAutoDraw(prev);
+            autoFixDeadlines();
         });
+
+        /* 舊資料的截止日可能沿用過去規則算錯。有活動權限的人進來時，
+           把「已設截止但與規則不符」的場次校正成活動前三天（不足三天則前一天）。
+           沒有截止日（手動抽籤）的場次不動。 */
+        let __dlFixBusy = false;
+        async function autoFixDeadlines() {
+            if (__dlFixBusy) return;
+            if (!(can('activity') || authState.isAdmin)) return;
+            const all = eventState.open || {};
+            const fixes = [];
+            Object.keys(all).forEach(key => {
+                const ev = all[key] || {};
+                const cur = Number(ev.drawDeadline || 0);
+                if (!(cur > 0)) return;                 // 手動抽籤的場次，跳過
+                const want = expectedDeadlineMsFor(key);
+                if (!(want > 0)) return;
+                if (Math.abs(cur - want) > 60000) fixes.push([key, want]);
+            });
+            if (!fixes.length) return;
+            __dlFixBusy = true;
+            try {
+                for (const [key, want] of fixes) {
+                    try { await update(ref(db, `openEvents/${key}`), { drawDeadline: want }); }
+                    catch (e) { console.warn('截止日校正失敗', key, e && e.code); }
+                }
+            } finally {
+                __dlFixBusy = false;
+            }
+        }
 
         /* ==================== 版面風格（十種主題） ==================== */
         const THEMES = [
