@@ -1184,7 +1184,11 @@
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
                     <label>🍽️ 餐廳（可留空）</label>
-                    <input type="text" id="newEventRestaurant" placeholder="例如：銘心割烹壽司">
+                    <input type="text" id="newEventRestaurant" placeholder="例如：銘心割烹壽司" oninput="onNewEventRestaurantInput()">
+                    <div id="newEventRestQuick" class="evt-chips" style="margin-top:8px;max-height:132px;"></div>
+                    <p style="font-size:0.72rem;color:#9CA3AF;margin:6px 0 0 0;line-height:1.5;">
+                        點上方快速選單帶入，或直接打字。常用與最近去過的排在前面。
+                    </p>
                 </div>
                 <div class="input-group" style="margin-bottom:10px;">
                     <label>⏰ 用餐時間（可留空）</label>
@@ -2081,6 +2085,43 @@
             }).join('');
         }
 
+        /* 活動建立表單：餐廳快速選擇 */
+        function renderNewEventRestQuick() {
+            const box = document.getElementById('newEventRestQuick');
+            if (!box) return;
+            let names = [];
+            try { names = getAllRestaurants() || []; } catch (e) { names = []; }
+            if (!names.length) { box.innerHTML = ''; return; }
+            const inp = document.getElementById('newEventRestaurant');
+            const cur = (inp && inp.value ? inp.value : '').trim();
+            box.innerHTML = names.slice(0, 30).map(n => {
+                const on = n === cur;
+                return `<span class="evt-chip${on ? ' on' : ''}" onclick="pickNewEventRestaurant(this)" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`;
+            }).join('');
+        }
+
+        window.onNewEventRestaurantInput = function() {
+            const inp = document.getElementById('newEventRestaurant');
+            const cur = (inp && inp.value ? inp.value : '').trim();
+            document.querySelectorAll('#newEventRestQuick .evt-chip').forEach(c => {
+                c.classList.toggle('on', c.getAttribute('data-name') === cur);
+            });
+        };
+
+        window.pickNewEventRestaurant = function(el) {
+            const name = el.getAttribute('data-name') || '';
+            const inp = document.getElementById('newEventRestaurant');
+            if (!inp) return;
+            if (inp.value === name) {
+                inp.value = '';
+                el.classList.remove('on');
+            } else {
+                inp.value = name;
+                document.querySelectorAll('#newEventRestQuick .evt-chip').forEach(c => c.classList.remove('on'));
+                el.classList.add('on');
+            }
+        };
+
         window.pickNewEventTeamSize = function(el) {
             document.querySelectorAll('#newEventTeamSizes .evt-chip').forEach(c => c.classList.remove('on'));
             el.classList.add('on');
@@ -2134,6 +2175,7 @@
                 d.value = '';
                 if (rest) rest.value = '';
                 if (dl) dl.value = '';
+                renderNewEventRestQuick();
             } catch (e) {
                 console.error('建立活動失敗:', e);
                 showToast('建立失敗：' + (e && e.code ? e.code : '未知錯誤'));
@@ -2532,6 +2574,7 @@
             document.getElementById('eventAdminListTitle').style.display = can('activity') ? '' : 'none';
             document.getElementById('drawPane').style.display = can('draw') ? '' : 'none';
             renderNewEventMembers();
+            renderNewEventRestQuick();
             const sizeBox = document.getElementById('newEventTeamSizes');
             if (sizeBox && !sizeBox.querySelector('.evt-chip.on')) {
                 const d = sizeBox.querySelector('.evt-chip[data-size="2"]');
@@ -6256,6 +6299,7 @@
             renderModalRestaurantList();
             renderEditPresetRestaurantList();
             populateReviewRestaurantSelect();
+            renderNewEventRestQuick();
         }
 
         window.deleteSelectedRestaurant = function() {
