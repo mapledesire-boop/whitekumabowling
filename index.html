@@ -4178,6 +4178,8 @@
             renderSignup();
             const _s2 = document.getElementById('drawEventSelect');
             if (_s2 && _s2.value) renderDrawRosterPreview(_s2.value);
+            const ea2 = document.getElementById('eventAdminModal');
+            if (ea2 && ea2.style.display !== 'none') renderEventAdminList();
         });
 
         /* 監聽報名資料 */
@@ -4188,6 +4190,9 @@
             if (_sel && _sel.value) renderDrawRosterPreview(_sel.value);
             const m = document.getElementById('regAdminModal');
             if (m && m.style.display !== 'none') renderRegAdminList();
+            /* 活動管理視窗開著時，已開放活動的人數也要跟著更新 */
+            const ea = document.getElementById('eventAdminModal');
+            if (ea && ea.style.display !== 'none') renderEventAdminList();
         });
 
         /* 日期/時間改動時重算報名卡片 */
