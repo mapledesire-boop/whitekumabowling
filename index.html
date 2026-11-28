@@ -258,6 +258,28 @@
         .sg-actions .signup-btn { width: 100%; text-align: center; justify-content: center; min-height: 46px; font-size: 0.92rem; }
         .sg-actions .signup-empty { text-align: center; padding: 12px; background: #FEF2F2; border-radius: 10px; }
 
+        /* ===== 報名區底部的管理入口（依權限顯示） ===== */
+        .sg-mgmt {
+            display: flex; flex-direction: column; gap: 8px;
+            margin-top: 14px; padding-top: 14px;
+            border-top: 2px dashed #E2E8F0;
+        }
+        .sg-mgmt-btn {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 8px; width: 100%; min-height: 50px;
+            border-radius: 12px; padding: 12px 16px;
+            font-weight: 900; font-size: 0.92rem; cursor: pointer;
+            transition: var(--transition);
+        }
+        .sg-mgmt-btn:active { transform: scale(0.98); }
+        .sg-mgmt-btn.activity {
+            background: #E0F2FE; color: #0369A1; border: 2px solid #7DD3FC;
+        }
+        .sg-mgmt-btn.draw {
+            background: #FFF7ED; color: #C2410C; border: 2px solid #FED7AA;
+        }
+        .sg-mgmt-arrow { font-size: 0.78rem; font-weight: 800; opacity: 0.85; white-space: nowrap; }
+
         /* 報名管理 */
         .reg-event-block {
             border: 1.5px solid #E2E8F0; border-radius: var(--radius-sm);
@@ -781,21 +803,7 @@
         </div>
     </div>
 
-    <!-- 活動建立入口（僅有 activity 權限者） -->
-    <div class="box" id="eventCreateBox" data-perm="activity" style="margin-top: 14px; border-color: #0369A1; background: #E0F2FE;">
-        <button type="button" class="btn-pool-trigger" style="border-color: #0369A1; color: #0369A1;" onclick="openEventAdminModal()">
-            <span>📅 建立活動</span>
-            <span style="font-size: 0.8rem; white-space: nowrap;">開放報名 ➜</span>
-        </button>
-    </div>
 
-    <!-- 抽籤作業入口（僅有 draw 權限者） -->
-    <div class="box" id="drawBoxEntry" data-perm="draw" style="margin-top: 14px; border-color: #C2410C; background: #FFF7ED;">
-        <button type="button" class="btn-pool-trigger" style="border-color: #C2410C; color: #C2410C;" onclick="openDrawWorkModal()">
-            <span>🎲 抽籤作業</span>
-            <span style="font-size: 0.8rem; white-space: nowrap;">擲球配對 ➜</span>
-        </button>
-    </div>
 
     <div class="box" style="margin-top: 14px; border-color: #F59E0B; background: #FFFBEB;">
         <div class="section-header" style="margin-bottom: 8px;">
@@ -2984,10 +2992,21 @@
 
             // 真的沒有開放活動
             if (list0.length === 0) {
+                const noEventEntries = [];
+                if (can('activity')) {
+                    noEventEntries.push(`<button type="button" class="sg-mgmt-btn activity" onclick="openEventAdminModal()">
+                        <span>📅 建立活動</span><span class="sg-mgmt-arrow">開放報名 ➜</span>
+                    </button>`);
+                }
+                if (can('draw')) {
+                    noEventEntries.push(`<button type="button" class="sg-mgmt-btn draw" onclick="openDrawWorkModal()">
+                        <span>🎲 抽籤作業</span><span class="sg-mgmt-arrow">擲球配對 ➜</span>
+                    </button>`);
+                }
                 content.innerHTML = `<div class="signup-empty" style="text-align:center;padding:14px 8px;line-height:1.8;">
                     🗓️ 目前沒有開放的活動<br>
                     <span style="font-size:0.78rem;">等管理員開放後就能在這裡報名</span>
-                </div>`;
+                </div>${noEventEntries.length ? `<div class="sg-mgmt">${noEventEntries.join('')}</div>` : ''}`;
                 if (countLabel) countLabel.textContent = '';
                 return;
             }
@@ -3061,6 +3080,22 @@
             if (ev && ev.mealTime) infoBits.push(`<span class="sg-info-item">⏰ ${escapeHtml(ev.mealTime)}</span>`);
             if (ev && Number(ev.teamSize)) infoBits.push(`<span class="sg-info-item">👥 ${Number(ev.teamSize)} 人一組</span>`);
 
+            /* 管理入口：權限控制，只有對應權限者才看得到 */
+            const mgmtEntries = [];
+            if (can('activity')) {
+                mgmtEntries.push(`<button type="button" class="sg-mgmt-btn activity" onclick="openEventAdminModal()">
+                    <span>📅 建立活動</span><span class="sg-mgmt-arrow">開放報名 ➜</span>
+                </button>`);
+            }
+            if (can('draw')) {
+                mgmtEntries.push(`<button type="button" class="sg-mgmt-btn draw" onclick="openDrawWorkModal()">
+                    <span>🎲 抽籤作業</span><span class="sg-mgmt-arrow">擲球配對 ➜</span>
+                </button>`);
+            }
+            const mgmtBlock = mgmtEntries.length
+                ? `<div class="sg-mgmt">${mgmtEntries.join('')}</div>`
+                : '';
+
             content.innerHTML = `
                 ${picker}
                 <div class="sg-card">
@@ -3077,6 +3112,7 @@
                     </div>
                     <div class="sg-roster">${chips}</div>
                     <div class="sg-actions">${actions}</div>
+                    ${mgmtBlock}
                 </div>`;
             renderSignupStylesOnce();
         }
