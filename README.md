@@ -1,9 +1,8 @@
-# 白熊保齡球 🎳
+# whitekumabowling（已關閉）
 
-單檔 HTML + Firebase Realtime Database 的保齡球團抽籤、報名與餐廳評價系統。
+這個站台已停止使用，`index.html` 只是一頁「請改用新網址」的提示頁。
 
-## 檔案
-- `index.html` — 完整應用（單一檔案，無需建置）
+- 新網站：https://mapledesire-boop.github.io/whitekuma/
+- 新 repo：https://github.com/mapledesire-boop/whitekuma
 
-## 環境
-此版本連線至測試資料庫，用於並行驗證。
+關閉日期：2026-11-29
