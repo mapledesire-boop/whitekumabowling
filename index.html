@@ -2512,8 +2512,9 @@
         function hasAnyAdminPerm() {
             if (!authState.user) return false;
             if (authState.isAdmin) return true;
-            return ['draw', 'activity', 'nickname', 'rookie', 'vehicle', 'pool', 'review', 'history', 'trainer', 'theme']
-                .some(k => can(k));
+            /* 直接用 PERM_KEYS，不要另外抄一份清單：
+               抄一份的結果就是漏掉 matchusage，而且以後新增權限還會再漏一次。 */
+            return PERM_KEYS.some(k => can(k));
         }
 
         /* 後台總覽卡片：逐項依權限過濾 */
