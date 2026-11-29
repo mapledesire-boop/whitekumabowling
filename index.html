@@ -2802,18 +2802,24 @@
            3. 若連「活動前 1 天」也已經過了 → 現在 + 24 小時
            手動抽籤的場次不套用（那些場次不設自動截止）。 */
         /* 依「活動前三天，不足三天改前一天」算出該場應有的截止時間（毫秒）。
-           手動抽籤（無截止）的場次不適用，回傳 0 表示「不要校正」。 */
-        function expectedDeadlineMsFor(key) {
-            const parts = String(key || '').split('T');
-            if (!parts[0]) return 0;
+           基準是「這場什麼時候建立的」（openedAt），不是「現在」。
+           用現在時間判斷的話，同一個場次每次算出來都可能不同：
+           跨過 21:00 就從「前三天」跳到「前一天」，截止日會自己漂移。
+           回傳 0 表示「不要校正」，包括：
+             - 手動抽籤（無截止）的場次
+             - 當天臨時開的場（前三天與前一天都已經過去）
+             - 舊資料沒有 openedAt，無從判斷，不動它 */
+        function expectedDeadlineMsFor(key, openedAt) {
             const evt = new Date(key);
             if (isNaN(evt.getTime())) return 0;
+            const opened = Number(openedAt || 0);
+            if (!(opened > 0)) return 0;
             const at21 = d => { const x = new Date(d); x.setHours(21, 0, 0, 0); return x; };
-            let dl = at21(evt.getTime() - 3 * 24 * 60 * 60 * 1000);
-            if (dl.getTime() <= Date.now()) {
-                dl = at21(evt.getTime() - 24 * 60 * 60 * 1000);
-            }
-            return dl.getTime() > 0 ? dl.getTime() : 0;
+            const threeDays = at21(evt.getTime() - 3 * 24 * 60 * 60 * 1000).getTime();
+            const oneDay = at21(evt.getTime() - 24 * 60 * 60 * 1000).getTime();
+            if (threeDays > opened) return threeDays;   // 建立時前三天還沒到 → 用前三天
+            if (oneDay > opened) return oneDay;         // 前三天已過、前一天還沒到 → 用前一天
+            return 0;                                    // 兩者都過了（當天臨時場）→ 保留原設定
         }
 
         function defaultDeadlineFor(dateStr, timeStr) {
@@ -2923,7 +2929,9 @@
 
         /* 舊資料的截止日可能沿用過去規則算錯。有活動權限的人進來時，
            把「已設截止但與規則不符」的場次校正成活動前三天（不足三天則前一天）。
-           沒有截止日（手動抽籤）的場次不動。 */
+           判斷基準是該場的 openedAt（建立時間），所以同一場永遠算出同一個答案，
+           不會因為管理員剛好跨過 21:00 開站就被改掉。
+           不校正的情況：手動抽籤（無截止）、當天臨時場、舊資料沒有 openedAt。 */
         let __dlFixBusy = false;
         async function autoFixDeadlines() {
             if (__dlFixBusy) return;
@@ -2934,7 +2942,7 @@
                 const ev = all[key] || {};
                 const cur = Number(ev.drawDeadline || 0);
                 if (!(cur > 0)) return;                 // 手動抽籤的場次，跳過
-                const want = expectedDeadlineMsFor(key);
+                const want = expectedDeadlineMsFor(key, ev.openedAt);
                 if (!(want > 0)) return;
                 if (Math.abs(cur - want) > 60000) fixes.push([key, want]);
             });
