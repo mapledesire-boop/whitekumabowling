@@ -3080,7 +3080,10 @@
 
         /* 截止日一到就自動抽籤（不再依賴手動/自動開關） */
         async function maybeAutoDraw(prevOpen) {
-            if (!hasAnyAdminPerm()) return;
+            /* 只有「抽籤配對」權限的人開著頁面才補抽。
+               以前用 hasAnyAdminPerm()，連只有版面風格、餐廳評價權限的人都會觸發抽籤，
+               那不是他的職責，也不該因為他開站就把別人的場次抽掉。 */
+            if (!can('draw')) return;
             const now = eventState.open || {};
             const nowMs = Date.now();
             const pending = Object.keys(now).filter(key => {
@@ -3140,7 +3143,7 @@
         function startDeadlineWatcher() {
             if (deadlineTimer) clearInterval(deadlineTimer);
             deadlineTimer = setInterval(() => {
-                if (hasAnyAdminPerm()) maybeAutoDraw(eventState.open || {});
+                if (can('draw')) maybeAutoDraw(eventState.open || {});
                 /* 只更新倒數文字，不整塊重繪，避免捲動位置被拉走 */
                 refreshSignupCountdown();
                 if (hasAnyAdminPerm()) renderDrawModeUI();
